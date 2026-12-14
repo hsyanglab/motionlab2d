@@ -1,0 +1,11 @@
+MediaPipe Tasks Vision 0.10.21 by Google
+https://github.com/google-ai-edge/mediapipe
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21
+
+Pose Landmarker Full, float16, revision 1
+https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+
+TensorFlow.js 4.22.0 and MoveNet SinglePose Thunder by Google
+https://github.com/tensorflow/tfjs
+https://www.kaggle.com/models/google/movenet/tfJs/singlepose-thunder/4
