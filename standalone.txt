@@ -132,7 +132,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.34</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.35</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -151,7 +151,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.34 · by HS Yang</p>
+<p>Version 0.35 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -255,7 +255,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </details><details class=fold ><summary>4 &nbsp; Angles &nbsp; <span id=angleOut></span></summary>
 <section id=anglesUI>
 <select id=angleList onchange="pickAngle(this.selectedIndex)"></select>
-<nav><button onclick="labelAngle()">Rename</button><button onclick="if(active()){for(const key of Object.keys(gait.signals))if(gait.signals[key]===active().name)delete gait.signals[key];angles.splice($('angleList').selectedIndex,1);pins=[];pickAngle(0)}">Remove angle</button></nav>
+<nav><button onclick="labelAngle()">Rename</button><button onclick="removeAngleAt($('angleList').selectedIndex)">Remove angle</button></nav>
 <button onclick="prepareAngle()">Set up another angle</button><select id=kind onchange="prepareAngle()"><option value=joint>Joint · 3 markers</option><option value=segment>Segment · 2 markers</option><option value=ankle>Ankle joint · 4 markers</option></select>
 <small id=typeHelp></small>
 <strong id=proxGroup hidden>Proximal segment · leg</strong><label><span>Proximal</span><select id=prox></select></label>
@@ -279,8 +279,8 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <small>Choose a duration before placing an annotation. Shapes stay where you place them. Press Escape to cancel.</small>
 <button onclick="startMark('Angle')">Draw angle</button>
 <button onclick="startMark('Line')">Line</button><button onclick="startMark('Arrow')">Arrow</button><button onclick="startMark('Circle')">Circle</button><button onclick="startMark('Text')">Text</button><button onclick="startMark('Stopwatch')">Stopwatch</button><label>Ink <input type=color id=ink value="#ffe151"></label>
-<button onclick="let k=marks.findLastIndex(m=>visibleMark(m,i));if(k>=0)marks.splice(k,1);paint()">Remove last visible shape, text, or timer</button>
-<small>The stopwatch starts at zero. If you select “This frame,” it runs until the end of the selection. Manage drawn angles in section 4.</small></section></details>
+<button onclick="removeLastAnnotation()">Remove last visible annotation</button>
+<small>The stopwatch starts at zero. If you select “This frame,” it runs until the end of the selection. Right-click a line to show or hide its length in pixels or calibrated centimeters.</small></section></details>
 <details class=fold ><summary>6 &nbsp; Save project and export</summary><nav><button class=primary onclick="saveProject()">Save project</button><label class=file for=openProject>Open project</label><small>Save a .motionlab file with the original video and editable analysis. Open it here to continue.</small><hr style="width:100%;border:0;border-top:1px solid #d2dfe4"><button class=primary onclick="movie()">Annotated MP4</button><small>Selected frames · up to 1280 px · silent</small><select id=order><option>Time, X, Y</option><option>X, Y, Time</option></select><button class=primary onclick="output()">Marker CSV</button></nav>
 </details><details class=fold id=gaitTool><summary>7 &nbsp; Advanced gait analysis (Alpha)</summary>
 <div class=gaitSetup>
@@ -301,7 +301,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </details><p id=gaitMessage role=status></p>
 <nav><button id=gaitGenerate>Generate report</button><button id=clearGaitAuto hidden>Use manual angles only</button></nav>
 </div></details>
-</aside></main><div id=markerMenu hidden><button type=button id=deleteVideoPoint>Delete point on this frame</button><button type=button id=deleteVideoMarker>Remove this marker</button></div><dialog id=poseProgress><h3>Automatic gait analysis</h3><p id=poseProgressText role=status></p><button id=cancelPose>Cancel</button></dialog><dialog id=sendFile><h3>Save to your device</h3><p id=outName></p><nav><button id=outShare class=primary>Share or save</button><button id=outSave>Download</button><button onclick="$('sendFile').close()">Close</button></nav></dialog><dialog id=rangeBox style="max-width:min(92vw,420px);overflow-wrap:anywhere">
+</aside></main><button hidden id=lengthMenu type=button style="position:fixed;z-index:52;padding:10px 16px;background:white;color:#153144;border:1px solid #b9cbd3;box-shadow:0 4px 16px #15314426">Show length</button><div id=markerMenu hidden><button type=button id=deleteVideoPoint>Delete point on this frame</button><button type=button id=deleteVideoMarker>Remove this marker</button></div><dialog id=poseProgress><h3>Automatic gait analysis</h3><p id=poseProgressText role=status></p><button id=cancelPose>Cancel</button></dialog><dialog id=sendFile><h3>Save to your device</h3><p id=outName></p><nav><button id=outShare class=primary>Share or save</button><button id=outSave>Download</button><button onclick="$('sendFile').close()">Close</button></nav></dialog><dialog id=rangeBox style="max-width:min(92vw,420px);overflow-wrap:anywhere">
 <h3 id="rangeHeading">Extract video clip</h3><p id=rangeName></p>
 <p><span id="rangeHint"></span> The new MP4 starts at zero and has no audio. Your original file stays unchanged.</p>
 <form id=rangeForm><p><label>Start (seconds) <input id=rangeFrom type=number min=0 step=any required value=0></label></p>
@@ -2359,6 +2359,8 @@ $('view').oncontextmenu=e=>{
  if(pinching||!real||busy||exporting)return
  const rect=$('view').getBoundingClientRect(),scale=Math.min(rect.width/W,rect.height/H)
  const [px,py]=xy(e)
+ const hitLine=lineAt(px,py,scale)
+ if(hitLine)return offerLength(e,hitLine)
  let marker=-1,nearest=Math.max(12,Math.max(W,H)*scale/245+5)
  paths.forEach((path,k)=>{
   const point=path[i]
@@ -2420,7 +2422,7 @@ function addAngle(ids,pts){
  let options=ids?settings():{kind:'joint',anat:false,rev:false}
  let title=ids?({joint:'Joint',ankle:'Ankle',segment:'Segment'})[options.kind]:'Frame angle',number=1
  while(angles.some(o=>o.name===title+' '+number))number++
- angles.push({...styleValues(),name:title+' '+number,ids,manual:pts?{...markConfig,pts}:null,...options})
+ angles.push({...styleValues(),...(!ids?{display:'value'}:{}),name:title+' '+number,ids,manual:pts?{...markConfig,pts}:null,...options})
  if(ids)$('trails').checked=false
  refreshSources('a'+(angles.length-1));$('metric').value='8';pickAngle(angles.length-1)
 }
@@ -2447,6 +2449,86 @@ function visibleMark(m,j){
  if(m.seconds!=null)return elapsed(j)-elapsed(m.frame)<m.seconds-1e-10
  return j<=m.last
 }
+function removeAngleAt(k){
+ const obj=angles[k]
+ if(!obj)return
+ const current=$('angleList').selectedIndex, source=$('graphSource').value
+ for(const key of Object.keys(gait.signals))if(gait.signals[key]===obj.name)delete gait.signals[key]
+ angles.splice(k,1)
+ pins=pins.flatMap(p=>p.m<8?[p]:p.k===k?[]:[{...p,k:p.k>k?p.k-1:p.k}])
+ const colors={}
+ for(let [id,color] of Object.entries(lineColors)){
+  const [m,j]=id.split('_').map(Number)
+  if(m>=8&&j===k)continue
+  colors[m>=8&&j>k?m+'_'+(j-1):id]=color
+ }
+ lineColors=colors
+ const j=Number(source.slice(1))
+ if(source.startsWith('a')&&j>=k)refreshSources(j===k?'m'+Math.max(0,idx()):'a'+(j-1))
+ pickAngle(current===k?Math.min(k,angles.length-1):current>k?current-1:current)
+}
+function annotationOrder(mark){
+ // Older projects used separate lists with only insertion frames.
+ return mark.orderAdded??(mark.frame-n)
+}
+function removeLastAnnotation(){
+ stop();mode=0;draft=[]
+ let last=-Infinity,angle=-1,mark=-1
+ marks.forEach((m,k)=>{
+  if(visibleMark(m,i)&&annotationOrder(m)>=last){last=annotationOrder(m);mark=k}
+ })
+ angles.forEach((o,k)=>{
+  if(o.manual&&visibleMark(o.manual,i)&&annotationOrder(o.manual)>=last){last=annotationOrder(o.manual);angle=k}
+ })
+ if(angle>=0)removeAngleAt(angle)
+ else if(mark>=0)marks.splice(mark,1)
+ else{paint();return note('No annotation is visible on this frame.')}
+ paint();note('Removed the last visible annotation.')
+}
+function lineAt(x,y,scale){
+ let best=null,near=Math.max(9,Math.max(W,H)*scale/480+4)
+ for(const m of marks){
+  if(m.type!=='Line'||!visibleMark(m,i))continue
+  const [[u,v],[w,z]]=m.pts,dx=w-u,dy=z-v
+  const t=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)))
+  const distance=Math.hypot(x-u-t*dx,y-v-t*dy)*scale
+  if(distance<=near){best=m;near=distance}
+ }
+ return best
+}
+function lineMeasurement(m){
+ const [[x,y],[u,v]]=m.pts.map(coord)
+ return Math.hypot(u-x,v-y).toFixed(cal?2:1)+' '+unit()
+}
+function drawLengthLabel(m,f){
+ const [[x,y],[u,v]]=m.pts,text=lineMeasurement(m)
+ c.save();c.font='600 '+f+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.shadowBlur=0
+ const width=Math.min(W,c.measureText(text).width+.9*f),height=1.6*f
+ let nx=y-v,ny=u-x,len=Math.hypot(nx,ny)||1
+ if(ny>0){nx=-nx;ny=-ny}
+ const mx=(x+u)/2,my=(y+v)/2
+ const off=f*1.15+Math.abs(nx/len)*width*.5
+ let X=mx+nx/len*off,Y=my+ny/len*off
+ if(X<width/2||X>W-width/2||Y<height/2||Y>H-height/2){X=2*mx-X;Y=2*my-Y}
+ X=Math.max(width/2,Math.min(W-width/2,X));Y=Math.max(height/2,Math.min(H-height/2,Y))
+ c.fillStyle='#0c2035ed';c.beginPath();c.roundRect(X-width/2,Y-height/2,width,height,.25*f);c.fill()
+ c.fillStyle='white';c.fillText(text,X,Y,width-.5*f);c.restore()
+}
+const lengthMenu=$('lengthMenu')
+function offerLength(e,m){
+ e.preventDefault();stop()
+ $('scaleMenu').hidden=true;$('markerMenu').hidden=true
+ lengthMenu.textContent=m.showLength?'Hide length':'Show length'
+ lengthMenu.onclick=()=>{lengthMenu.hidden=true;m.showLength=!m.showLength;paint()}
+ lengthMenu.hidden=false
+ lengthMenu.style.left=Math.max(4,Math.min(innerWidth-lengthMenu.offsetWidth-4,e.clientX))+'px'
+ lengthMenu.style.top=Math.max(4,Math.min(innerHeight-lengthMenu.offsetHeight-4,e.clientY))+'px'
+ lengthMenu.focus({preventScroll:true})
+}
+document.addEventListener('pointerdown',e=>{if(e.target!==lengthMenu)lengthMenu.hidden=true})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lengthMenu.hidden=true})
+window.addEventListener('scroll',()=>{lengthMenu.hidden=true},true)
+
 function startMark(type){
  stop();mode=3;draft=[];markType=type;let choice=$('durationMode').value,length=num('duration')
  if(['frames','seconds'].includes(choice)&&(!(length>0)||choice==='frames'&&!Number.isInteger(length))){mode=0;return note('Enter a duration greater than zero. Use a whole number for the frame count.')}
@@ -2459,6 +2541,7 @@ function markPoint(x,y){
  if(i!==markConfig.frame){mode=0;draft=[];return note('Frame changed. Choose an annotation again.')}
  draft.push([x,y])
  if(draft.length===(markType==='Angle'?3:['Text','Stopwatch'].includes(markType)?1:2)){
+ markConfig.orderAdded=1+Math.max(marks.at(-1)?.orderAdded||0,angles.findLast(o=>o.manual)?.manual?.orderAdded||0)
  if(markType==='Angle')addAngle(null,draft)
  else marks.push({...markConfig,type:markType,pts:draft})
  draft=[];mode=0;note('Annotation added to frame '+(i+1)+'.')
@@ -2481,6 +2564,7 @@ function drawNotes(){
  else if(m.type==='Circle')c.arc(x,y,Math.hypot(u-x,v-y),0,Math.PI*2)
  else {c.moveTo(x,y);c.lineTo(u,v);if(m.type==='Arrow')for(let d of [-.5,.5]){c.moveTo(u,v);c.lineTo(u-f*Math.cos(theta+d),v-f*Math.sin(theta+d))}}
  c.stroke();c.restore()
+ if(m.type==='Line'&&m.showLength)drawLengthLabel(m,f)
  }
  if(mode===3)for(let q of draft){c.fillStyle=markConfig.color;c.beginPath();c.arc(...q,f*.25,0,7);c.fill()}
 }
@@ -5228,7 +5312,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.34',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.35',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=local?'https://hsyanglab.github.io/motionlab2d/':new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
