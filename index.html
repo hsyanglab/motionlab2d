@@ -132,7 +132,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.33</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.34</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -151,7 +151,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.33 · by HS Yang</p>
+<p>Version 0.34 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -219,13 +219,14 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <nav id=toolstrip><button data-tab=2 onclick="switchTool(2)">Track a marker</button><button data-tab=3 onclick="switchTool(3)">Angles</button><button data-tab=6 onclick="switchTool(6)">Graph</button><select id=others aria-label="More tools" onchange="if(this.value)switchTool(this.value)"><option value="">More</option><option value="0">Video timing</option><option value="1">Scaling</option><option value="4">Annotations</option><option value="5">Save project and export</option><option value="7">Advanced gait analysis (Alpha)</option></select></nav>
 <div id=graphTools>
 <nav><strong>Graph</strong><label>1. Source <select id=graphSource onchange="graph()"></select></label><label>2. Variable <select id=metric onchange="graph()"></select></label></nav>
-<div style="border-top:1px solid #d2e0e5;padding-top:8px"><nav style="gap:10px 16px"><label><input id=lowPass type=checkbox checked> Low-pass filter</label><label>Cutoff <input id=cutoffHz type=number min=0.1 step=any value=6 style="width:72px" aria-label="Cutoff frequency in Hz"> Hz</label></nav>
-<small style="display:block;margin-top:4px">Filters marker positions before calculating angles, velocity and acceleration. Original tracks stay unchanged.</small><small id=filterStatus role=status style="display:block;color:#00665e;font-weight:600"></small></div>
 <nav id=chartActions><button id=below class=primary onclick="plotCurve('below')">Create first graph</button><span id=targetRow><label>Target <select id=destination></select></label><button onclick="plotCurve('overlay')">Overlay on selected graph</button></span></nav>
 <small id=graphHint></small><div id=series></div>
 <div id=plot></div>
 <nav><select id=exportWhich aria-label="Graphs to save"><option value=all>All graphs</option></select><select id=exportFormat aria-label="Graph file format"><option value="4800">PNG · 4800 px</option><option value="2400">PNG · 2400 px</option><option value="svg">SVG · vector</option></select><button class=primary onclick="exportGraph()">Save graph</button><button onclick="graphCSV()">Graph data CSV</button><button onclick="snapshot('view')">Video screenshot</button></nav>
 <small id=derivativeInfo></small>
+<details id="filterSettings"><summary>Filter settings</summary>
+<nav style="gap:10px 16px"><label><input id=lowPass type=checkbox checked> Low-pass filter</label><label>Cutoff <input id=cutoffHz type=number min=0.1 step=any value=6 style="width:72px" aria-label="Cutoff frequency in Hz"> Hz</label></nav>
+<small style="display:block;margin-top:4px">Filters marker positions before calculating angles, velocity and acceleration. Original tracks stay unchanged.</small><small id=filterStatus role=status style="display:block;color:#00665e;font-weight:600"></small></details>
 <details><summary>Reference lines</summary>
 <nav><select id=guideType aria-label="Reference line"><option>Horizontal value</option><option>Vertical time (s)</option></select><input id=guideVal type=number step=any value=0 aria-label="Line value"><input type=color id=guideColor value="#bb3656" aria-label="Line color"><button onclick="addGuide()">Add reference line</button></nav>
 </details><div id=gaitReport hidden></div></div>
@@ -3292,7 +3293,6 @@ function graph(){
  }
  guides.forEach((d,k)=>chip((d.vertical?'Time ':'Value ')+d.val+' '+(d.vertical?'s':d.unit),d.color,v=>d.color=v,()=>guides.splice(k,1)))
  $('filterStatus').textContent=ctx.note()
- plotFilterLabel=ctx.label()
  plotGroups=Array.from(groups.values())
  let selector=$('exportWhich'),old=selector.value
  if(selector.options.length!==plotGroups.length+1){
@@ -3302,7 +3302,7 @@ function graph(){
  selector.hidden=plotGroups.length<2
  paintGraphs()
 }
-let plotGroups=[],drawnWidth=0,plotFilterLabel='Raw'
+let plotGroups=[],drawnWidth=0
 const fontStack='Arial, Helvetica, sans-serif',measure=document.createElement('canvas').getContext('2d')
 function graphSVG(width,selection='all',live=false){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
@@ -3333,7 +3333,6 @@ function graphSVG(width,selection='all',live=false){
   let unit=rows.every(r=>r.unit===rows[0].unit)?rows[0].unit:'Mixed units'
   let top=offset+fs*1.65
   text(9,top,'Graph '+(index+1)+'  ·  '+unit,'start',ink,fs+1,700)
-  text(width-10,top,plotFilterLabel,'end',muted,fs,600)
   let lx=10,ly=top+fs*1.9
   measure.font=fs+'px '+fontStack
   const length=s=>measure.measureText(s).width
@@ -5211,7 +5210,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.33',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.34',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
