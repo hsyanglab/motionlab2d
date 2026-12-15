@@ -112,8 +112,27 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 .gaitJointPlot svg{max-width:none}
 .gaitJointKey{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 4px;color:#36596a;font-size:13px}
 
+
+#timeline{position:relative;margin:3px 0 2px;--begin:0%;--finish:100%}
+#timeline #seek{display:block;appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:0;width:100%;height:36px;min-height:36px;margin:0;padding:0;position:relative;z-index:1;cursor:pointer}
+#seek::-webkit-slider-runnable-track{background:transparent;height:6px}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;background:#12384c;border:2px solid white;box-shadow:0 0 0 1px #12384c;width:16px;height:16px;border-radius:50%;margin-top:-5px}
+#seek::-moz-range-track,#seek::-moz-range-progress{background:transparent;height:6px}
+#seek::-moz-range-thumb{background:#12384c;border:2px solid white;box-shadow:0 0 0 1px #12384c;width:12px;height:12px;border-radius:50%}
+#clipRail{position:absolute;inset:calc(50% - 3px) 8px auto;height:6px;border-radius:5px;pointer-events:none;background:linear-gradient(to right,#d0dce2 var(--begin),#008278 var(--begin) var(--finish),#d0dce2 var(--finish))}
+#clipRail:before,#clipRail:after{content:"";position:absolute;width:10px;height:14px;top:-14px;clip-path:polygon(0 0,100% 0,100% 6px,20% 6px,20% 100%,0 100%);background:#00766b;left:var(--begin)}
+#clipRail:after{left:var(--finish);transform:translateX(-100%) scaleX(-1);background:#ba5208}
+#cutButtons button:nth-child(-n+2):before{content:"";display:inline-block;width:8px;height:11px;margin-right:6px;background:#00766b;clip-path:polygon(0 0,100% 0,100% 5px,25% 5px,25% 100%,0 100%)}
+#cutButtons button:nth-child(2):before{background:#ba5208;transform:scaleX(-1)}
+#clipHelp{display:block;margin:6px 0 12px;color:#416074;line-height:1.45}
+#rangeBox input[type=number]{width:110px}
+@media(max-width:800px),(max-width:1000px) and (max-height:500px),(pointer:coarse) and (max-width:1100px){
+ #toolstrip{grid-template-columns:1.65fr 1fr 1fr 1.16fr}
+ #toolstrip button{white-space:normal;line-height:1.15}
+ #toolstrip #others{width:100%}
+}
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.31</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.32</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -132,7 +151,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.31 · by HS Yang</p>
+<p>Version 0.32 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -194,10 +213,10 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <button id=fitVideo type=button hidden aria-label="Reset video zoom">Fit video</button>
 
 </div>
-<input type=range id=seek min=0 value=0>
+<div id=timeline><div id=clipRail aria-hidden=true></div><input type=range id=seek min=0 value=0 aria-label="Video frame" aria-describedby="range"></div>
 <nav id=transport><button aria-label="Previous frame" onclick="step(-1)">Prev</button><button id=play onclick="run(false)">Play</button><button aria-label="Next frame" onclick="step(1)">Next</button><select id=rate><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option selected value="1">1×</option></select><span id=cutButtons><button onclick="bound(0)">Set start</button><button onclick="bound(1)">Set end</button><button onclick="go(a)">Go to start</button></span></nav>
 <div id=msg aria-live=polite></div>
-<nav id=toolstrip><button data-tab=2 onclick="switchTool(2)">Track</button><button data-tab=3 onclick="switchTool(3)">Angles</button><button data-tab=6 onclick="switchTool(6)">Graph</button><select id=others aria-label="More tools" onchange="if(this.value)switchTool(this.value)"><option value="">More</option><option value="0">Timing and trim</option><option value="1">Scaling</option><option value="4">Annotations</option><option value="5">Save project and export</option><option value="7">Advanced gait analysis (Alpha)</option></select></nav>
+<nav id=toolstrip><button data-tab=2 onclick="switchTool(2)">Track a marker</button><button data-tab=3 onclick="switchTool(3)">Angles</button><button data-tab=6 onclick="switchTool(6)">Graph</button><select id=others aria-label="More tools" onchange="if(this.value)switchTool(this.value)"><option value="">More</option><option value="0">Video timing</option><option value="1">Scaling</option><option value="4">Annotations</option><option value="5">Save project and export</option><option value="7">Advanced gait analysis (Alpha)</option></select></nav>
 <div id=graphTools>
 <nav><strong>Graph</strong><label>1. Source <select id=graphSource onchange="graph()"></select></label><label>2. Variable <select id=metric onchange="graph()"></select></label></nav>
 <nav id=chartActions><button id=below class=primary onclick="plotCurve('below')">Create first graph</button><span id=targetRow><label>Target <select id=destination></select></label><button onclick="plotCurve('overlay')">Overlay on selected graph</button></span></nav>
@@ -209,8 +228,8 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <nav><select id=guideType aria-label="Reference line"><option>Horizontal value</option><option>Vertical time (s)</option></select><input id=guideVal type=number step=any value=0 aria-label="Line value"><input type=color id=guideColor value="#bb3656" aria-label="Line color"><button onclick="addGuide()">Add reference line</button></nav>
 </details><div id=gaitReport hidden></div></div>
 </article><aside>
-<details class=fold ><summary>1 &nbsp; Video timing</summary><nav class=hand id=trim></nav><section><label>Video FPS <input id=fps type=number value=30 min=1 step=any style="width:105px"></label><small id=detect>Video timing</small><button onclick="if(clip)askRange(clip)">Convert a section</button>
-<details><summary>Advanced timing</summary><label><input id=custom type=checkbox> Override capture rate</label><p>Capture Hz <input id=hz type=number min=1 value=30 step=any disabled></p><small>Use the original recording rate for video saved in slow motion.</small></details><small id=range></small></section>
+<details class=fold ><summary>1 &nbsp; Video timing</summary><nav class=hand id=trim></nav><section><label>Video FPS <input id=fps type=number value=30 min=1 step=any style="width:105px"></label><small id=detect>Video timing</small><button onclick="if(clip)askRange(clip,true)">Extract video clip</button>
+<details><summary>Advanced timing</summary><label><input id=custom type=checkbox> Override capture rate</label><p>Capture Hz <input id=hz type=number min=1 value=30 step=any disabled></p><small>Use the original recording rate for video saved in slow motion.</small></details><small id=range></small></section><small id=clipHelp>Set start and Set end mark the analysis range on the playback bar. Extract video clip opens that range as a separate, silent MP4. You can edit the times first. The original file stays unchanged.</small>
 </details><details class=fold ><summary>2 &nbsp; Scaling</summary>
 <section id=scales>
 <select id=scaling aria-label="Calibration type" onchange="clearScale();scaleMode()"><option>1D · X axis</option><option selected>1D · Y axis</option><option>2D · X and Y</option></select>
@@ -280,13 +299,13 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <nav><button id=gaitGenerate>Generate report</button><button id=clearGaitAuto hidden>Use manual angles only</button></nav>
 </div></details>
 </aside></main><div id=markerMenu hidden><button type=button id=deleteVideoPoint>Delete point on this frame</button><button type=button id=deleteVideoMarker>Remove this marker</button></div><dialog id=poseProgress><h3>Automatic gait analysis</h3><p id=poseProgressText role=status></p><button id=cancelPose>Cancel</button></dialog><dialog id=sendFile><h3>Save to your device</h3><p id=outName></p><nav><button id=outShare class=primary>Share or save</button><button id=outSave>Download</button><button onclick="$('sendFile').close()">Close</button></nav></dialog><dialog id=rangeBox style="max-width:min(92vw,420px);overflow-wrap:anywhere">
-<h3>Convert to MP4</h3><p id=rangeName></p>
-<p>Select a short section for analysis. Time starts at zero in the converted clip. Audio is omitted.</p>
+<h3 id="rangeHeading">Extract video clip</h3><p id=rangeName></p>
+<p><span id="rangeHint"></span> The new MP4 starts at zero and has no audio. Your original file stays unchanged.</p>
 <form id=rangeForm><p><label>Start (seconds) <input id=rangeFrom type=number min=0 step=any required value=0></label></p>
-<p><label>Duration (seconds) <input id=rangeLength type=number min=0.01 step=any value=10 placeholder="To end"></label></p>
+<p><label>Duration (seconds) <input id=rangeLength type=number min=0.000001 step=any value=10 placeholder="To end"></label></p>
 <p><label><input type=checkbox id=rangeSmall> Limit the longest side to 1280 px</label></p>
 <p>Leave the duration blank to include the rest of the video. Long conversions may run out of memory.</p>
-<button type=submit class=primary>Convert and open</button> <button type=button onclick="$('rangeBox').close()">Cancel</button></form></dialog>
+<button type=submit class=primary>Extract and open</button> <button type=button onclick="$('rangeBox').close()">Cancel</button></form></dialog>
 <dialog id=importBox><strong>Opening video</strong><p id=importStatus></p><p>Motion Lab 2D is creating a silent MP4 on this device. The original file stays unchanged.</p><button id=shortClip>Use a shorter section</button> <button id=cancelImport>Cancel</button></dialog><dialog id=progress><p id=status>Preparing annotated video…</p><button id=cancel>Cancel</button></dialog>
 <!--BUNDLED_MODELS--><script>/*Copyright (c) 2012. Telecom ParisTech/TSI/MM/GPAC Cyril Concolato
 All rights reserved.
@@ -2860,9 +2879,16 @@ function restoreProject(o){
  go(o.i,()=>note('Project opened. Your tracks and annotations are editable.'))
 }
 $('file').onclick=e=>{e.target.value=''}
-function askRange(file){
+function askRange(file,fromTimeline=false){
+ if(fromTimeline)stop()
+ const marked=fromTimeline&&real&&n>0&&(a>0||b<n-1)
+ $('rangeHeading').textContent='Extract video clip'
+ $('rangeHint').textContent=(marked?'Using frames '+(a+1)+' through '+(b+1)+'. Adjust the times below if needed.':'Enter a start time and duration in seconds.')+(fromTimeline?' Save your project first to keep any tracking and annotations.':'')
  $('rangeName').textContent=file.name+' · '+(file.size/1e6).toFixed(1)+' MB'
- $('rangeFrom').value=0;$('rangeLength').value=file.size>120000000?10:''
+ const start=marked?at(a):0
+ const end=marked?(b+1<n?at(b+1):v.duration):0
+ $('rangeFrom').value=+start.toFixed(6)
+ $('rangeLength').value=marked?+Math.max(.000001,end-start).toFixed(6):file.size>120000000?10:''
  $('rangeSmall').checked=false
  $('rangeForm').onsubmit=e=>{
   e.preventDefault();$('rangeBox').close()
@@ -3029,6 +3055,16 @@ function go(j,cb){stop();seekFrame(Math.max(0,Math.min(n-1,j)),cb)}
 function seekFrame(j,cb){busy=true;function ready(){i=j;busy=false;r.drawImage(v,0,0);if(cb)cb();paint()}
 if(real){v.onseeked=()=>{v.onseeked=null;ready()};v.currentTime=Math.min(v.duration-.00001,at(j)+.25*(at(j+1)-at(j)))}else ready()}
 function step(d){stop();go(i+d)}
+let lastBounds=''
+function drawBounds(){
+ const key=a+'/'+b+'/'+n
+ if(lastBounds===key)return
+ lastBounds=key
+ const bar=$('timeline'),pct=f=>100*f/Math.max(1,n-1)+'%'
+ bar.style.setProperty('--begin',pct(a))
+ bar.style.setProperty('--finish',n===1?'100%':pct(b))
+ bar.title='Start frame '+(a+1)+' · End frame '+(b+1)
+}
 $('seek').oninput=e=>go(+e.target.value)
 onkeydown=e=>{if(exporting||!real)return;if(['INPUT','SELECT'].includes(e.target.tagName))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}}
 function bound(end){stop();if(end)b=i;else a=i;if(a>b){if(end)a=0;else b=n-1}gaitReport.hidden=true;syncGaitControls();paint()}
@@ -3040,7 +3076,7 @@ if(mode===2){finishLine(first,[x,y]);return}
 else{if(locked())return note("Unlock to edit this track.");paths[idx()][i]=[x,y];note('Point set. Track forward or step manually.')}paint()}
 function paint(){if(exporting)return
  $('finalize').textContent=locked()?'Unlock track':'Finalize track'
- if(!native){$('clearScale').disabled=!line&&!ghost;$('showScale').disabled=!line&&!ghost;series.clear();angleSeries=null;$('meaning').textContent=$('kind').value==='segment'?'The reference line follows the calibrated axes.':$('kind').value==='ankle'?'If the person faces left, select “Flip X coordinates” in Scaling. With “Subtract 90° for neutral” selected, lifting the toes gives a positive angle.':$('convention').selectedIndex?'A straight joint measures 0°. The angle can pass through 180° across frames. Select “Flip direction” to reverse the sign.':'Select “Flip direction” to show the reflex angle instead of the included angle.'}if(i==null||!paths[idx()])return;let p=paths[idx()],q=coord(p[i]);$('seek').value=i;$('frame').textContent='Frame '+(i+1)+' / '+n+'   ·   '+elapsed(i).toFixed(3)+' s';$('range').textContent='Frames '+(a+1)+' – '+(b+1)+' inclusive · '+(b-a)+' intervals';$('scale').textContent=cal?(cal[5]?'X '+cal[4].toFixed(5)+' · Y '+cal[5].toFixed(5):cal[4].toFixed(5))+' cm/px':'Pixels · Y up';$('readout').textContent=q?'X '+q[0].toFixed(2)+'   Y '+q[1].toFixed(2)+' '+unit():'No point on this frame'
+ if(!native){$('clearScale').disabled=!line&&!ghost;$('showScale').disabled=!line&&!ghost;series.clear();angleSeries=null;$('meaning').textContent=$('kind').value==='segment'?'The reference line follows the calibrated axes.':$('kind').value==='ankle'?'If the person faces left, select “Flip X coordinates” in Scaling. With “Subtract 90° for neutral” selected, lifting the toes gives a positive angle.':$('convention').selectedIndex?'A straight joint measures 0°. The angle can pass through 180° across frames. Select “Flip direction” to reverse the sign.':'Select “Flip direction” to show the reflex angle instead of the included angle.'}if(i==null||!paths[idx()])return;let p=paths[idx()],q=coord(p[i]);$('seek').value=i;drawBounds();$('frame').textContent='Frame '+(i+1)+' / '+n+'   ·   '+elapsed(i).toFixed(3)+' s';$('range').textContent='Frames '+(a+1)+' – '+(b+1)+' inclusive · '+(b-a)+' intervals';$('scale').textContent=cal?(cal[5]?'X '+cal[4].toFixed(5)+' · Y '+cal[5].toFixed(5):cal[4].toFixed(5))+' cm/px':'Pixels · Y up';$('readout').textContent=q?'X '+q[0].toFixed(2)+'   Y '+q[1].toFixed(2)+' '+unit():'No point on this frame'
 c.drawImage(native?v:raw,0,0,W,H);overlay();if(!native&&!decoder){graph();magnify()}}
 function overlay(){c.lineWidth=Math.max(2,W/600)
 paths.forEach((path,k)=>{let count=0;c.strokeStyle=k===idx()?'#53ffe3':['#ffac61','#83bcff','#f0a2fa','#ecff92'][k%4];c.beginPath();for(let j=a;j<=b;j++)if(path[j]){count++;if(!$('trails').checked)continue;c[j>a&&path[j-1]?'lineTo':'moveTo'](...path[j])}c.stroke();if(!native)$('marker').options[k].text=(locks[k]?'✓ ':'')+names[k]+'   '+count+'/'+(b-a+1);if(path[i]){let size=Math.max(3,Math.max(W,H)/245),ink=c.strokeStyle
@@ -5098,7 +5134,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.31',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.32',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=local?'https://hsyanglab.github.io/motionlab2d/':new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
