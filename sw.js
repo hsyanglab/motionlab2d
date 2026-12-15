@@ -1,11 +1,11 @@
-const version='motionlab-0.32',assets={
- "index.html": 565179,
+const version='motionlab-0.33',assets={
+ "index.html": 569653,
  "manifest.webmanifest": 528,
  "icon-180.png": 9051,
  "icon-192.png": 9808,
  "icon-512.png": 23236,
  "bundle.json": 1183,
- "standalone.txt": 565673,
+ "standalone.txt": 570147,
  "converter.bin": 6982614,
  "pose/LICENSE": 11358,
  "pose/NOTICE.txt": 560,

@@ -132,7 +132,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.32</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.33</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -151,7 +151,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.32 · by HS Yang</p>
+<p>Version 0.33 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -219,6 +219,8 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <nav id=toolstrip><button data-tab=2 onclick="switchTool(2)">Track a marker</button><button data-tab=3 onclick="switchTool(3)">Angles</button><button data-tab=6 onclick="switchTool(6)">Graph</button><select id=others aria-label="More tools" onchange="if(this.value)switchTool(this.value)"><option value="">More</option><option value="0">Video timing</option><option value="1">Scaling</option><option value="4">Annotations</option><option value="5">Save project and export</option><option value="7">Advanced gait analysis (Alpha)</option></select></nav>
 <div id=graphTools>
 <nav><strong>Graph</strong><label>1. Source <select id=graphSource onchange="graph()"></select></label><label>2. Variable <select id=metric onchange="graph()"></select></label></nav>
+<div style="border-top:1px solid #d2e0e5;padding-top:8px"><nav style="gap:10px 16px"><label><input id=lowPass type=checkbox checked> Low-pass filter</label><label>Cutoff <input id=cutoffHz type=number min=0.1 step=any value=6 style="width:72px" aria-label="Cutoff frequency in Hz"> Hz</label></nav>
+<small style="display:block;margin-top:4px">Filters marker positions before calculating angles, velocity and acceleration. Original tracks stay unchanged.</small><small id=filterStatus role=status style="display:block;color:#00665e;font-weight:600"></small></div>
 <nav id=chartActions><button id=below class=primary onclick="plotCurve('below')">Create first graph</button><span id=targetRow><label>Target <select id=destination></select></label><button onclick="plotCurve('overlay')">Overlay on selected graph</button></span></nav>
 <small id=graphHint></small><div id=series></div>
 <div id=plot></div>
@@ -2483,8 +2485,8 @@ function drawNotes(){
 }
 function labelAngle(){let o=active();if(!o)return;let t=prompt('Angle name',o.name)?.trim();if(t&&/^[\p{L}\p{N} ._-]{1,32}$/u.test(t)&&!angles.some(p=>p!==o&&p.name===t)){for(const key of Object.keys(gait.signals))if(gait.signals[key]===o.name)gait.signals[key]=t;o.name=t;pickAngle(angles.indexOf(o))}}
 function points(j,o=active()){return o?.ids?o.ids.map(k=>paths[k][j]):(o?.manual&&visibleMark(o.manual,j)?o.manual.pts:null)}
-function base(j,o){
- let pts=points(j,o);if(!pts||!pts.every(Boolean))return
+function base(j,o,ctx){
+ let pts=ctx&&o?.ids?o.ids.map(k=>ctx.track(k)[j]):points(j,o);if(!pts||!pts.every(Boolean))return
  if(o.kind==='segment'||o.kind==='ankle'){
  let [p,q,t,z]=pts.map(coord)
  function orientation(a,b){return a[0]===b[0]&&a[1]===b[1]?NaN:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI}
@@ -2497,29 +2499,37 @@ function base(j,o){
  return Math.atan2(Y*A-X*B,X*A+Y*B)*180/Math.PI
 }
 let series=new Map()
-function degrees(j,o=active()){
+function degrees(j,o=active(),ctx=null){
+ const memo=ctx?ctx.angles:series
  if(!o)return
- let d=base(j,o);if(d==null)return
+ let d=base(j,o,ctx);if(d==null)return
  if(o.kind==='segment'||o.kind==='ankle'){
- if(!series.has(o)){
+ if(!memo.has(o)){
  let out=[],prev
- for(let k=a;k<=b;k++){let t=base(k,o);if(t==null){prev=undefined;continue}if(prev!=null)t+=360*Math.round((prev-t)/360);out[k]=prev=t}
- series.set(o,out)}
- return series.get(o)[j]*(o.rev?-1:1)
+ for(let k=a;k<=b;k++){let t=base(k,o,ctx);if(t==null){prev=undefined;continue}if(prev!=null)t+=360*Math.round((prev-t)/360);out[k]=prev=t}
+ memo.set(o,out)}
+ return memo.get(o)[j]*(o.rev?-1:1)
  }
  if(!o.anat)return o.rev?360-Math.abs(d):Math.abs(d)
- if(!series.has(o)){
+ if(!memo.has(o)){
  let out=[],prev,sign
+ // Retain the original anatomical sign convention even near neutral.
+ if(ctx)for(let f=a;f<=b;f++){
+  const rawAngle=base(f,o)
+  if(rawAngle==null)continue
+  const delta=rawAngle>=0?180-rawAngle:-180-rawAngle
+  if(Math.abs(delta)>.01){sign=Math.sign(delta);break}
+ }
  for(let k=a;k<=b;k++){
- let t=base(k,o);if(t==null){prev=undefined;continue}
+ let t=base(k,o,ctx);if(t==null){prev=undefined;continue}
  let delta=t>=0?180-t:-180-t
  if(sign==null&&Math.abs(delta)>.01)sign=Math.sign(delta)
  let q=delta*(sign||1)
  if(prev!=null)q+=360*Math.round((prev-q)/360)
  out[k]=q;prev=q
  }
- series.set(o,out)}
- return series.get(o)[j]*(o.rev?-1:1)
+ memo.set(o,out)}
+ return memo.get(o)[j]*(o.rev?-1:1)
 }
 function drawAngle(){
  let d=degrees(i);$('angleOut').textContent=d==null?'—':d.toFixed(1)+'°'
@@ -2845,7 +2855,7 @@ function autoTiming(f){
  if(f.size>180000000||!/[.](mp4|mov|m4v)$/i.test(f.name))return Promise.resolve(null)
  return f.arrayBuffer().then(unpack).catch(()=>null)
 }
-const prefs=['scaling','cm','cmX','flip','showScale','custom','hz','trails','obj','search','zoom','method','durationMode','duration','ink','order','rate']
+const prefs=['lowPass','cutoffHz','scaling','cm','cmX','flip','showScale','custom','hz','trails','obj','search','zoom','method','durationMode','duration','ink','order','rate']
 function saveProject(){
  if(!clip||busy||exporting)return note('Wait for the current frame to finish loading.')
  stop()
@@ -2872,6 +2882,8 @@ function restoreProject(o){
  videoFPS=o.videoFPS;times=o.times;$('fps').value=videoFPS
  init(o.W,o.H,o.n,o.source)
  ;({a,b,paths,names,cal,line,locks,angles,marks,pins,guides,lineColors}=o)
+ $('lowPass').checked=o.ui.lowPass===true
+ $('cutoffHz').value=6
  for(let id of prefs){let el=$(id);if(id in o.ui)el[el.type==='checkbox'?'checked':'value']=o.ui[id]}
  $('patch').value=num('obj');$('radius').value=num('search');$('hz').disabled=!$('custom').checked
  $('detect').textContent='Project timing';durationUI();methodTip();scaleMode();menus(o.marker);pickAngle(Math.min(o.angle,angles.length-1))
@@ -3107,18 +3119,95 @@ function refreshSources(preferred){
  }
 }
 function current(){return {m:+$('metric').value,k:+$('graphSource').value.slice(1)}}
-function curveData({m,k}){
+// Second-order Butterworth in both directions. Compensate the bilinear
+// cutoff so that the combined response is -3 dB at the displayed frequency.
+function lpPosition(x,fs,fc){
+ const k=Math.tan(Math.PI*fc/fs)/Math.pow(Math.SQRT2-1,.25)
+ const norm=1/(1+Math.SQRT2*k+k*k),b0=k*k*norm
+ const a1=2*(k*k-1)*norm,a2=(1-Math.SQRT2*k+k*k)*norm
+ const n=x.length,pad=Math.min(n-1,Math.max(9,Math.ceil(1.5*fs/fc-1e-9)))
+ const y=new Float64Array(n+2*pad)
+ y.set(x,pad)
+ for(let j=1;j<=pad;j++){
+  y[pad-j]=2*x[0]-x[j]
+  y[pad+n-1+j]=2*x[n-1]-x[n-1-j]
+ }
+ function pass(start,step){
+  let p=y[start],q=p,u=p,v=p
+  for(let j=start;j>=0&&j<y.length;j+=step){
+   const z=y[j],w=b0*(z+2*p+q)-a1*u-a2*v
+   y[j]=w;q=p;p=z;v=u;u=w
+  }
+ }
+ pass(0,1);pass(y.length-1,-1)
+ return y.slice(pad,pad+n)
+}
+function graphResample(values,from,to){
+ let j=1
+ return to.map(t=>{
+  while(j<from.length-1&&from[j]<t)j++
+  return values[j-1]+(values[j]-values[j-1])*(t-from[j-1])/(from[j]-from[j-1])
+ })
+}
+function graphTracks(){
+ const enabled=$('lowPass').checked,fc=$('cutoffHz').valueAsNumber
+ const valid=Number.isFinite(fc)&&fc>=.1
+ const time=Array.from({length:b-a+1},(_,k)=>elapsed(a+k))
+ const dt=time.slice(1).map((t,j)=>t-time[j]).filter(d=>d>0)
+ const typical=dt.length?(times.length&&!$('custom').checked?poseMedian(dt):dt[0]):0
+ const ok=enabled&&valid&&typical>0&&fc*2*typical<1-1e-10
+ const cache=new Map(),reasons=new Set()
+ let filtered=0
+ function track(k){
+  if(!ok)return paths[k]
+  if(cache.has(k))return cache.get(k)
+  const raw=paths[k],out=[]
+  cache.set(k,out)
+  for(let j=a;j<=b;){
+   if(!raw[j]){j++;continue}
+   const first=j++
+   while(j<=b&&raw[j]&&time[j-a]>time[j-1-a]&&time[j-a]-time[j-1-a]<=1.8*typical)j++
+   const len=j-first,t=time.slice(first-a,j-a),fs=(len-1)/(t[len-1]-t[0])
+   if(len<10||len+1e-8<fs/fc||!Number.isFinite(fs)||2*fc>=fs*(1-1e-10)){
+    reasons.add(len<10||len+1e-8<fs/fc?'short tracks':'low sampling rates')
+    for(let f=first;f<j;f++)out[f]=raw[f]
+    continue
+   }
+   const grid=t.map((_,i)=>t[0]+i/fs)
+   const irregular=t.some((v,i)=>Math.abs(grid[i]-v)*fs>1e-5)
+   const xy=[0,1].map(axis=>{
+    const data=t.map((_,i)=>raw[i+first][axis])
+    const y=lpPosition(irregular?graphResample(data,t,grid):data,fs,fc)
+    return irregular?graphResample(y,grid,t):y
+   })
+   for(let f=first;f<j;f++)out[f]=[xy[0][f-first],xy[1][f-first]]
+   filtered++
+  }
+  return out
+ }
+ return {track,angles:new Map(),adjacent:(h,l)=>!ok||Math.max(h,l)<=1.8*typical,label(){
+  return !enabled||!ok||!filtered?'Raw':fc+' Hz LP'+(reasons.size?' + raw':'')
+ },note(){
+  if(!enabled)return 'Raw marker positions. Filtering is off.'
+  if(!valid)return 'Showing raw data. Enter a cutoff of at least 0.1 Hz.'
+  if(!ok)return 'Showing raw data. The cutoff must be below half the sampling rate'+(typical?' ('+(.5/typical).toFixed(2)+' Hz).':'.')
+  return (filtered?'Zero-phase Butterworth · '+fc+' Hz · effective order 4. ':'')+(reasons.size?'Raw positions retained for '+[...reasons].join(' and ')+'.':!filtered?'Track a marker to filter its coordinates.':'')
+ }}
+}
+$('lowPass').onchange=$('cutoffHz').oninput=()=>{if(real)graph()}
+function curveData({m,k},ctx){
  let angular=m>=8,name=angular?angles[k]?.name:names[k]
  if(!name)return null
+ const track=angular?null:ctx.track(k)
  let label=name+' · '+(angular?angularMetrics[m-8]:markerMetrics[m]),key=metricUnits(m),values=[]
  for(let j=a;j<=b;j++){
  let val
- if(angular&&m===8)val=degrees(j,angles[k])
- else if(m<2)val=coord(paths[k][j])?.[m]
+ if(angular&&m===8)val=degrees(j,angles[k],ctx)
+ else if(m<2)val=coord(track[j])?.[m]
  else if(j>a&&j<b){
  let h=elapsed(j)-elapsed(j-1),l=elapsed(j+1)-elapsed(j)
- if(h>0&&l>0){
- let samples=[j-1,j,j+1].map(t=>angular?[degrees(t,angles[k])]:coord(paths[k][t]))
+ if(h>0&&l>0&&ctx.adjacent(h,l)){
+ let samples=[j-1,j,j+1].map(t=>angular?[degrees(t,angles[k],ctx)]:coord(track[t]))
  if(samples.every(s=>s&&Number.isFinite(s[0]))){
  let diff=(axis,second)=>{
  let left=(samples[1][axis]-samples[0][axis])/h,right=(samples[2][axis]-samples[1][axis])/l
@@ -3135,8 +3224,9 @@ function curveData({m,k}){
  return {key,label,values}
 }
 function graphCSV(){
- let curves=displayed().map(p=>{let d=curveData(p);if(d&&pins.length)d.label='Graph '+(graphIds().indexOf(p.panel)+1)+' '+d.label;return d}).filter(Boolean)
- let rows=[['Frame','Time (s)',...curves.map(d=>d.label+' ('+d.key+')')].join(',')]
+ const ctx=graphTracks()
+ let curves=displayed().map(p=>{let d=curveData(p,ctx);if(d&&pins.length)d.label='Graph '+(graphIds().indexOf(p.panel)+1)+' '+d.label;return d}).filter(Boolean)
+ let rows=[['Frame','Time (s)',...curves.map(d=>d.label+' ('+d.key+') ['+ctx.label()+']')].join(',')]
  for(let j=a;j<=b;j++)rows.push([j+1,elapsed(j),...curves.map(d=>d.values[j-a]??'')].join(','))
  download(new Blob([rows.join('\r\n')]),'graph-data.csv')
 }
@@ -3177,11 +3267,13 @@ function plotCurve(action){
 function displayed(){return pins.length?pins:[{...current(),panel:0}]}
 function graph(){
  refreshSources();destination()
+ const ctx=graphTracks()
+ $('cutoffHz').disabled=!$('lowPass').checked
  let list=displayed(),groups=new Map(),panel=$('series')
  panel.replaceChildren()
- $('derivativeInfo').textContent=list.some(t=>t.m>1&&t.m!==8)?'Rates use adjacent frames without smoothing. Endpoints and gaps are blank.':''
+ $('derivativeInfo').textContent=list.some(t=>t.m>1&&t.m!==8)?'Rates use adjacent frames. Endpoints and missing samples are blank.':''
  for(let item of list){
- let {m,k,panel:id}=item,data=curveData(item);if(!data)continue
+ let {m,k,panel:id}=item,data=curveData(item,ctx);if(!data)continue
  let {label,key,values}=data
  let colorId=m+'_'+k
  if(!lineColors[colorId])lineColors[colorId]=swatches[Object.keys(lineColors).length%swatches.length]
@@ -3199,6 +3291,8 @@ function graph(){
  }
  }
  guides.forEach((d,k)=>chip((d.vertical?'Time ':'Value ')+d.val+' '+(d.vertical?'s':d.unit),d.color,v=>d.color=v,()=>guides.splice(k,1)))
+ $('filterStatus').textContent=ctx.note()
+ plotFilterLabel=ctx.label()
  plotGroups=Array.from(groups.values())
  let selector=$('exportWhich'),old=selector.value
  if(selector.options.length!==plotGroups.length+1){
@@ -3208,7 +3302,7 @@ function graph(){
  selector.hidden=plotGroups.length<2
  paintGraphs()
 }
-let plotGroups=[],drawnWidth=0
+let plotGroups=[],drawnWidth=0,plotFilterLabel='Raw'
 const fontStack='Arial, Helvetica, sans-serif',measure=document.createElement('canvas').getContext('2d')
 function graphSVG(width,selection='all',live=false){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
@@ -3239,6 +3333,7 @@ function graphSVG(width,selection='all',live=false){
   let unit=rows.every(r=>r.unit===rows[0].unit)?rows[0].unit:'Mixed units'
   let top=offset+fs*1.65
   text(9,top,'Graph '+(index+1)+'  ·  '+unit,'start',ink,fs+1,700)
+  text(width-10,top,plotFilterLabel,'end',muted,fs,600)
   let lx=10,ly=top+fs*1.9
   measure.font=fs+'px '+fontStack
   const length=s=>measure.measureText(s).width
@@ -5116,7 +5211,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.32',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.33',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
