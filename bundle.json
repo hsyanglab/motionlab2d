@@ -1,5 +1,5 @@
 {
-  "version": "0.42",
+  "version": "0.43",
   "assets": [
     [
       "converter.bin",
@@ -74,5 +74,5 @@
       9448638
     ]
   ],
-  "bytes": 69163341
+  "bytes": 69173729
 }
