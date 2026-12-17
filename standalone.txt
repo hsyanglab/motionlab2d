@@ -144,7 +144,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.39</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.42</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -163,7 +163,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.39 · by HS Yang</p>
+<p>Version 0.42 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -227,6 +227,65 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </div>
 <div id=timeline><div id=clipRail aria-hidden=true></div><input type=range id=seek min=0 value=0 aria-label="Video frame" aria-describedby="range"></div>
 <nav id=transport><button aria-label="Previous frame" onclick="step(-1)">Prev</button><button id=play onclick="run(false)">Play</button><button aria-label="Next frame" onclick="step(1)">Next</button><select id=rate><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option selected value="1">1×</option></select><span id=cutButtons><button onclick="bound(0)">Set start</button><button onclick="bound(1)">Set end</button><button onclick="go(a)">Go to start</button></span></nav>
+<style>
+#poseBar{padding:7px 10px;border-radius:9px;background:#eef6f9;margin:6px 0;border:1px solid #cfdee5}
+#poseBar [hidden],#poseBar[hidden]{display:none!important}
+#poseBar label{display:flex;gap:5px;align-items:center}
+#poseBar button,#poseBar select{padding:5px 8px;min-height:34px}
+#poseTools{border-top:1px solid #cadde4;padding-top:6px;margin-top:6px}
+#poseBar small{color:#365060;font-size:13px}
+#poseBar input{width:auto}
+@media(max-width:700px){#poseBar{padding:4px}#poseBar nav{gap:4px}#poseBar button,#poseBar select{font-size:13px;min-height:36px}}
+</style>
+<style>
+aside .fold :is(small,p,#meaning,#tip,#scale,#gaitMessage,#alphaNotice), #graphTools :is(#graphHint,#derivativeInfo,#filterStatus,#filterSettings small),#poseBar small,#poseBar small b{
+ font:400 13px/1.45 system-ui,sans-serif!important;color:#425e70!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;letter-spacing:normal!important;text-align:left!important}
+aside .fold :is(small,p),#graphTools :is(#graphHint,#derivativeInfo,#filterStatus,#filterSettings small){margin:3px 0 6px!important}
+aside .fold :is(small,p):empty{display:none!important}
+aside .fold :is(small,p) strong{font-size:inherit!important}
+#poseBar small b{font-weight:550!important}
+#poseBar small b:first-child{color:#076aaf!important}
+#poseBar small b:last-child{color:#984000!important}
+#poseBar #liveAngles{font-weight:600!important;margin:5px 0}
+#poseBar #blendInfo{margin-top:5px}
+#gaitReport .jointReview{display:block;width:100%}
+#gaitReport .jointReview>nav{width:100%;margin-bottom:4px}
+#gaitReport .jointReview>div{width:100%;min-width:0}
+#gaitReport .gaitJointPlot{min-width:0;width:100%;margin:0}
+#gaitReport .gaitJointPlot svg{width:100%;height:auto}
+#gaitReport .gaitJointKey{font:500 13px/1.45 system-ui}
+#gaitReport .gaitJointKey span{font:inherit}
+@media(max-width:550px){#poseBar nav{gap:4px}#poseBar button,#poseBar select{font-size:13px;padding:4px 5px}#poseBar #poseReport{margin-left:auto}}
+</style>
+<style>
+.jointStack{display:grid;min-width:0;gap:14px}
+#gaitReport .gaitJointComparisons{grid-template-columns:minmax(0,1fr)}
+#gaitReport .gaitJointComparisons>nav label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#gaitReport [data-side=Left],#gaitTool [data-side=Left]{--side:#076aaf;--pale:#e7f5ff}
+#gaitReport [data-side=Right],#gaitTool [data-side=Right]{--side:#a64d00;--pale:#fff2e5}
+#gaitReport [data-side],#gaitTool [data-side],#gaitReport .gaitCounts [data-side] strong{color:var(--side)}
+#gaitReport .gaitCounts [data-side],#gaitReport .jointSource[data-side]{background:var(--pale)}
+#gaitReport .gaitLegend span:before{display:none}
+#gaitReport .gaitLegend .refMean:before{display:inline-block;border-top:2px dashed #627987}
+#gaitReport .gaitLegend{background:none;margin:8px 0 0;padding:2px;gap:10px 18px;font-weight:550}
+#gaitReport .gaitReference svg{max-width:540px}
+#gaitTool [hidden]{display:none!important}
+</style>
+<style>
+#gaitReport .gaitCounts [data-side=Left]{border-left:4px solid #249ee8}
+#gaitReport .gaitCounts [data-side=Right]{border-left:4px solid #d97822}
+#gaitReport .gaitLegend [data-side=Left]::before{display:inline-block;width:9px;height:9px;box-sizing:border-box;border:2px solid #249ee8;border-radius:50%;margin:0 5px 2px 0}
+#gaitReport .gaitLegend [data-side=Right]::before{display:inline-block;width:8px;height:8px;transform:rotate(45deg);border:0;background:#a64d00;margin:0 6px 2px 0}
+</style>
+<div id=poseBar hidden>
+<nav><label><input type=checkbox id=poseVisible checked>Pose</label>
+<select id=poseSideView aria-label="Visible pose side"><option value=Both>Both sides</option><option>Left</option><option>Right</option></select>
+<button id=editPose class=primary>Edit pose</button><button id=poseReport>View report</button>
+<small><b style="color:#076aaf">● Left</b> &nbsp; <b style="color:#a64d00">● Right</b></small><small id=poseTally></small></nav>
+<div id=poseTools hidden><nav>
+<select id=posePick aria-label="Landmark to correct"><option value="">Drag any dot</option><option value=0>Shoulder</option><option value=1>Hip</option><option value=2>Knee</option><option value=3>Ankle</option><option value=4>Heel</option><option value=5>Toe</option></select>
+<label><input type=checkbox id=nearPose>Blend ±0.1 s</label><button id=undoPose>Undo</button></nav>
+<small id=blendInfo style="display:block">Blend fades your edit over 0.1 s before and after this frame. Leave off for a single frame.</small><small id=liveAngles style="display:block;font-weight:600"></small><small id=poseHint></small></div></div>
 <div id=msg aria-live=polite></div>
 <nav id=toolstrip><button data-tab=2 onclick="switchTool(2)">Track a marker</button><button data-tab=3 onclick="switchTool(3)">Angles</button><button data-tab=6 onclick="switchTool(6)">Graph</button><select id=others aria-label="More tools" onchange="if(this.value)switchTool(this.value)"><option value="">More</option><option value="0">Video timing</option><option value="1">Scaling</option><option value="4">Annotations</option><option value="5">Save project and export</option><option value="7">Advanced gait analysis (Alpha)</option></select></nav>
 <div id=graphTools>
@@ -308,7 +367,9 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 <label>Stride selection <select id=strideMode><option value="">Find contacts automatically</option><option value="Left">One left stride</option><option value="Right">One right stride</option></select></label>
 <small id=strideHelp>For a single stride, choose the foot that makes initial contact at both the first and last frames.</small>
 <button class=primary id=gaitAuto>Analyze automatically</button>
-<p>Use a side-view clip with one person and both feet visible. Motion Lab 2D tracks body landmarks and estimates events on this device. Use a fixed camera perpendicular to the walkway. Keep the person near the center for at least one complete stride. Calibrate for overground speed.</p>
+<small id=oldPose hidden>Run automatic analysis again to add editable landmarks to this older project.</small>
+<small id="poseInstructions">After analysis, choose Edit pose below the video to adjust landmarks. Save the project to keep corrections.</small>
+<p id="captureGuide"></p>
 <details id="gaitReview"><summary>Correct angles and review events</summary>
 <div id=gaitSignals></div>
 <nav><label>Side <select id=gaitSide><option>Left</option><option>Right</option></select></label>
@@ -2913,7 +2974,7 @@ function playVideo(){
  function next(){if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw)}
  function draw(t,meta){
  if(ticket!==epoch||!native)return
- let stamp=meta?.mediaTime??v.currentTime,j=Math.min(b,frameAt(stamp+.000005))
+ let stamp=meta?.mediaTime??v.currentTime,j=Math.min(b,frameAt(stamp+(meta?.mediaTime!=null ? 0.2/videoFPS : 0.000005)))
  if(j!==i){i=j;paint()}
  if(v.ended||stamp>=at(b+1)){stop();go(b);return}
  next()}
@@ -3010,7 +3071,7 @@ videoStage.addEventListener('pointerdown',e=>{
   ghost=previous.ghost
   paint()
  }
- gesture=null;avoid=true;pinching=true
+ poseDrag=null;gesture=null;avoid=true;pinching=true
  if(videoTouches.size===2)startPinch()
  e.stopPropagation()
 },true)
@@ -3405,6 +3466,7 @@ function paint(){if(exporting)return
  if(!native){$('clearScale').disabled=!line&&!ghost;$('showScale').disabled=!line&&!ghost;series.clear();angleSeries=null;$('meaning').textContent=$('kind').value==='segment'?'The reference line follows the calibrated axes.':$('kind').value==='ankle'?'If the person faces left, select “Flip X coordinates” in Scaling. With “Subtract 90° for neutral” selected, lifting the toes gives a positive angle.':$('convention').selectedIndex?'A straight joint measures 0°. The angle can pass through 180° across frames. Select “Flip direction” to reverse the sign.':'Select “Flip direction” to show the reflex angle instead of the included angle.'}if(i==null||!paths[idx()])return;let p=paths[idx()],q=coord(p[i]);$('seek').value=i;drawBounds();$('frame').textContent='Frame '+(i+1)+' / '+n+'   ·   '+elapsed(i).toFixed(3)+' s';$('range').textContent='Frames '+(a+1)+' – '+(b+1)+' inclusive · '+(b-a)+' intervals';$('scale').textContent=cal?(cal[5]?'X '+cal[4].toFixed(5)+' · Y '+cal[5].toFixed(5):cal[4].toFixed(5))+' cm/px':'Pixels · Y up';$('readout').textContent=q?'X '+q[0].toFixed(2)+'   Y '+q[1].toFixed(2)+' '+unit():'No point on this frame'
 c.drawImage(native?v:raw,0,0,W,H);overlay();if(!native&&!decoder&&!running){graph();magnify()}}
 function overlay(){
+ drawPose()
  const hide=new Set(),keep=new Set()
  for(const o of angles)if(o.ids&&o.ids.every(k=>paths[k]?.[i])&&Number.isFinite(degrees(i,o))){
   for(const id of o.ids)(o.circles?keep:hide).add(id)
@@ -3794,7 +3856,7 @@ async function movie(){
  finally{if(dec&&dec.state!=='closed')dec.close();if(encoder&&encoder.state!=='closed')encoder.close();exporting=false;sizeView(false);$('progress').close();document.querySelector('main').inert=document.querySelector('header').inert=false;go(start);if(cancel)note('Export canceled.')}
 }
 let timer,epoch=0
-function stop(){cancelScrub();if(held){r.save();if(held.codedWidth===H&&W!==H){r.translate(W,0);r.rotate(Math.PI/2)}r.drawImage(held,0,0);r.restore();held.close();held=null;paint()}if(decoder){if(decoder.state!=='closed')decoder.close();decoder=null;paint();if(real&&i!=null){v.currentTime=Math.min(at(i)+.1/videoFPS,v.duration-.0001)}}if(native){native=false;sizeView(false);v.pause();v.style.display='none';$('view').style.background='';r.drawImage(v,0,0);paint()}epoch++;running=false;clearTimeout(timer);$('play').textContent='Play';$('track').textContent='Track'}
+function stop(){cancelScrub();if(held){r.save();if(held.codedWidth===H&&W!==H){r.translate(W,0);r.rotate(Math.PI/2)}r.drawImage(held,0,0);r.restore();held.close();held=null;paint()}if(decoder){if(decoder.state!=='closed')decoder.close();decoder=null;paint();if(real&&i!=null){v.currentTime=Math.min(at(i)+.1/videoFPS,v.duration-.0001)}}if(native){native=false;v.pause();sizeView(false);v.style.display='none';$('view').style.background='';r.drawImage(v,0,0);paint()}epoch++;running=false;clearTimeout(timer);$('play').textContent='Play';$('track').textContent='Track'}
 function run(track,slow=false,resume=null){if(track&&locked())return note("Unlock to retrack.");if(running){stop();note('Paused. Click a marker to adjust it.');return}if(busy)return;if(i<a||i>=b){go(a,()=>{if(a<b)run(track)});return}
 if(real&&!track){playVideo();return}
 const enhanced=track&&$('enhanced').checked
@@ -3884,6 +3946,215 @@ function newGait(){
  return {activity:'Walking',surface:'Overground',plane:'Sagittal',events:[],signals:{},feet:{}}
 }
 let gait=newGait()
+const jointKeys=['Shoulder','Hip','Knee','Ankle','Heel','Toe']
+let poseDrag=null,poseOwner=null,poseUndo=[],poseEditing=false
+function syncPoseTools(){
+ const d=gait.auto
+ if(poseOwner!==d){
+  poseOwner=d;poseUndo=[];poseEditing=false;poseDrag=null
+  $('poseVisible').checked=true;$('poseSideView').value='Both';$('posePick').value=''
+ }
+ const show=!!d?.landmarks&&gait.plane==='Sagittal'&&(!d.protocol||d.protocol.join('/')===[gait.activity,gait.surface].join('/'))
+ $('poseBar').hidden=!show
+ $('oldPose').hidden=!d||d.landmarks||gait.plane!=='Sagittal'
+ if(!show||!$('poseVisible').checked){poseEditing=false;poseDrag=null}
+ $('poseTools').hidden=!poseEditing
+ for(const item of $('posePick').options)if(+item.value>=4)item.disabled=!!d?.fallback
+ if(d?.fallback&&+$('posePick').value>=4)$('posePick').value=''
+ $('editPose').textContent=poseEditing?'Done':'Edit pose'
+ $('undoPose').disabled=!poseUndo.length
+ $('poseTally').textContent=d?.edits?.length?d.edits.length+' corrected':''
+ $('view').style.cursor=poseEditing?'crosshair':''
+}
+function basePose(d,s,f){
+ if(!d?.landmarks||f<d.start||f>d.end)return
+ const k=(f-d.start)/d.step,x=d.sides[s][Math.floor(k)]?.points,y=d.sides[s][Math.ceil(k)]?.points
+ if(!x||!y)return
+ return x===y?x:x.map((p,j)=>p&&y[j]?p.map((v,h)=>v+(y[j][h]-v)*(k%1)):null)
+}
+function editedPose(d,s,f,preview=false){
+ const raw=basePose(d,s,f)
+ if(!raw)return
+ const out=raw.slice(),weights=Array(6).fill(0)
+ for(const change of d.edits||[]){
+  if(change.side!==s)continue
+  const {frame,j,point,radius}=change,delta=Math.abs(f-frame)
+  if(!delta){out[j]=point;weights[j]=1;continue}
+  if(delta>=radius||!raw[j])continue
+  const anchor=basePose(d,s,frame)?.[j],weight=(1+Math.cos(Math.PI*delta/radius))/2
+  if(anchor&&weight>weights[j]){
+   out[j]=limit(raw[j].map((x,k)=>x+weight*(point[k]-anchor[k])))
+   weights[j]=weight
+  }
+ }
+ if(preview&&poseDrag?.side===s&&poseDrag.frame===f)out[poseDrag.j]=poseDrag.point
+ return out
+}
+function shownSides(){
+ const side=$('poseSideView').value
+ return side==='Both'?gaitSides:[side]
+}
+function drawPose(){
+ if(!gait.auto?.landmarks||$('poseBar').hidden||!$('poseVisible').checked)return
+ if(poseEditing&&!exporting){
+  const side=poseDrag?.side||($('poseSideView').value==='Both'?gait.auto.strideSide||'Right':$('poseSideView').value)
+  const p=editedPose(gait.auto,side,i,true)
+  $('liveAngles').textContent=p?side+' · '+sagittalPose(p,gait.auto.direction||1).map((v,k)=>['Hip','Knee','Ankle'][k]+' '+(Number.isFinite(v)?v.toFixed(1)+'°':'—')).join(' · '):'Outside analyzed frames'
+ }
+ const size=Math.max(W,H)/175
+ c.save();c.lineCap='round';c.lineJoin='round'
+ for(const side of shownSides()){
+  const pts=editedPose(gait.auto,side,i,true)
+  if(!pts)continue
+  const color=side==='Left'?'#52bfff':'#ffad49'
+  c.beginPath()
+  for(const [u,v] of [[0,1],[1,2],[2,3],[3,4],[4,5],[3,5]]){
+   if(!pts[u]||!pts[v])continue
+   c.moveTo(...pts[u]);c.lineTo(...pts[v])
+  }
+  c.strokeStyle='#081b2eaa';c.lineWidth=size*.75;c.stroke()
+  c.strokeStyle=color;c.lineWidth=size*.39;c.stroke()
+  pts.forEach((p,j)=>{
+   if(!p)return
+   const changed=gait.auto.edits?.some(e=>e.side===side&&e.frame===i&&e.j===j)
+   c.beginPath();c.arc(...p,size*(poseEditing&&!exporting?1.32:.86),0,2*Math.PI)
+   c.fillStyle=changed?'#fff':color;c.fill()
+   c.strokeStyle='#082130';c.lineWidth=size*.29;c.stroke()
+   if(changed){c.beginPath();c.arc(...p,size*.45,0,2*Math.PI);c.fillStyle=color;c.fill()}
+  })
+ }
+ c.restore()
+}
+function updatePoseReport(){
+ syncPoseTools();paint();generateGaitReport(true)
+ $('poseHint').textContent='Graphs updated. Event frames stay fixed. Assigned Section 4 angles take priority.'
+}
+$('editPose').onclick=()=>{
+ stop();poseEditing=!poseEditing;poseDrag=null;$('poseVisible').checked=true
+ $('poseHint').textContent='Drag a dot. To place a point, choose a side and landmark, then tap the video.'
+ syncPoseTools();paint()
+}
+$('poseVisible').onchange=()=>{poseDrag=null;syncPoseTools();paint()}
+$('poseSideView').onchange=()=>{poseDrag=null;paint()}
+$('undoPose').onclick=()=>{
+ if(!poseUndo.length||busy||native||running)return
+ gait.auto.edits=poseUndo.pop();updatePoseReport()
+}
+$('poseReport').onclick=()=>{
+ if(gaitReport.hidden||!gaitReport.childElementCount)return generateGaitReport()
+ if(narrow.matches)switchTool(6,false)
+ gaitReport.scrollIntoView({block:'start'})
+}
+function startPoseDrag(e){
+ if(!poseEditing||e.button!==0)return
+ e.stopImmediatePropagation();avoid=true
+ if(busy||native||running||exporting){$('poseHint').textContent='Pause playback to edit.';return}
+ const p=xy(e),rect=$('view').getBoundingClientRect(),sides=shownSides(),pick=$('posePick').value
+ if(!basePose(gait.auto,sides[0],i)){ $('poseHint').textContent='Move to an analyzed frame.';return }
+ if(p[0]<0||p[1]<0||p[0]>=W||p[1]>=H)return
+ let best=(e.pointerType==='touch'?26:16)/Math.min(rect.width/W,rect.height/H),hit
+ if(pick!==''){
+  if(sides.length!==1){$('poseHint').textContent='Choose Left or Right first.';return}
+  hit={side:sides[0],j:+pick,point:p}
+ }else for(const side of sides)editedPose(gait.auto,side,i).forEach((q,j)=>{
+  if(!q)return
+  const dist=Math.hypot(...poseVector(p,q))
+  if(dist<best){best=dist;hit={side,j,point:q}}
+ })
+ if(!hit){$('poseHint').textContent='Drag a dot or choose a side and landmark to place it.';return}
+ poseDrag={...hit,id:e.pointerId,frame:i,origin:p,initial:hit.point,placed:pick!==''}
+ $('poseHint').textContent=hit.side+' '+jointKeys[hit.j].toLowerCase()+' · frame '+(i+1)
+ $('view').setPointerCapture(e.pointerId)
+ c.drawImage(raw,0,0,W,H);overlay()
+}
+$('view').addEventListener('pointerdown',startPoseDrag,true)
+$('view').addEventListener('click',e=>{if(poseEditing)e.stopImmediatePropagation()},true)
+$('view').addEventListener('pointermove',e=>{
+ const d=poseDrag
+ if(!d||d.id!==e.pointerId)return
+ e.stopImmediatePropagation()
+ const q=xy(e)
+ d.point=limit(q.map((x,k)=>d.initial[k]+x-d.origin[k]))
+ c.drawImage(raw,0,0,W,H);overlay()
+},true)
+$('view').addEventListener('pointerup',e=>{
+ const d=poseDrag
+ if(!d||d.id!==e.pointerId)return
+ e.stopImmediatePropagation();poseDrag=null
+ if(i!==d.frame||!poseEditing||busy||native||running||(!d.placed&&Math.hypot(...poseVector(d.point,d.initial))<.15)){paint();return}
+ const edits=gait.auto.edits||[]
+ poseUndo.push(edits);if(poseUndo.length>40)poseUndo.shift()
+ gait.auto.edits=edits.filter(v=>v.side!==d.side||v.j!==d.j||v.frame!==i)
+ gait.auto.edits.push({side:d.side,j:d.j,frame:i,point:d.point,radius:$('nearPose').checked?Math.max(2,Math.round(($('custom').checked?num('hz'):videoFPS)*.10)):0})
+ updatePoseReport()
+},true)
+for(const name of ['pointercancel','lostpointercapture'])$('view').addEventListener(name,e=>{
+ if(poseDrag?.id===e.pointerId){poseDrag=null;paint()}
+},true)
+// Only three small luminance frames are retained. No frame history in saved projects.
+function poseRefiner(w,h){
+ const canvas=document.createElement('canvas'),scale=Math.min(1,480/Math.max(w,h))
+ const width=canvas.width=Math.round(w*scale),height=canvas.height=Math.round(h*scale)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),queue=[]
+ const distance=(a,b)=>a&&b?Math.hypot(a[0]-b[0],a[1]-b[1]):Infinity
+ function match(src,dst,p,mid){
+  const x=Math.round(p[0]*scale),y=Math.round(p[1]*scale),u=Math.round(mid[0]*scale),v=Math.round(mid[1]*scale)
+  if(x<3||y<3||x>=width-3||y>=height-3||u<7||v<7||u>=width-7||v>=height-7)return
+  let low=255,high=0
+  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+   const val=src[(y+j)*width+x+i];low=Math.min(low,val);high=Math.max(high,val)
+  }
+  if(high-low<28)return
+  let best=Infinity,point
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   let score=9*(dx*dx+dy*dy)
+   for(let j=-3;j<=3&&score<best;j++)for(let i=-3;i<=3;i++)
+    score+=Math.abs(src[(y+j)*width+x+i]-dst[(v+dy+j)*width+u+dx+i])
+   if(score<best){best=score;point=[mid[0]+dx/scale,mid[1]+dy/scale]}
+  }
+  if(best<49*16)return point
+ }
+ return (video,row)=>{
+  ctx.drawImage(video,0,0,width,height)
+  const rgba=ctx.getImageData(0,0,width,height).data,gray=new Uint8Array(width*height)
+  for(let j=0;j<gray.length;j++)gray[j]=(rgba[j*4]+2*rgba[j*4+1]+rgba[j*4+2])>>2
+  queue.push({gray,row})
+  if(queue.length<3)return
+  const [a,b,d]=queue;queue.shift()
+  const size=poseMedian([a,d].flatMap(o=>gaitSides.map(s=>distance(o.row[s][1],o.row[s][2]))).filter(Number.isFinite))
+  if(!size||size*scale<12)return
+  // Only reverse a one-frame side switch when both surrounding frames agree.
+  let same=0,flip=0,votes=0
+  for(const j of [2,3,4,5]){
+   const costs=gaitSides.map((s,k)=>{
+    const l=a.row[s][j],r=d.row[s][j]
+    if(distance(l,r)>.52*size)return
+    const m=l.map((x,t)=>(x+r[t])/2)
+    return [distance(m,b.row[s][j]),distance(m,b.row[gaitSides[1-k]][j])]
+   })
+   if(costs.every(c=>c&&c.every(Number.isFinite))){
+    votes++;for(const c of costs){same+=c[0];flip+=c[1]}
+   }
+  }
+  if(votes>=2&&flip<same*.42&&same-flip>size*.55*votes)[b.row.Left,b.row.Right]=[b.row.Right,b.row.Left]
+  for(const s of gaitSides)for(const j of [1,2,3,4,5]){
+   const l=a.row[s][j],r=d.row[s][j],q=b.row[s][j]
+   if(!q||distance(l,r)>.45*size)continue
+   const mid=l.map((x,t)=>(x+r[t])/2),err=distance(mid,q)
+   const parent=[0,2,1,2,5,4][j]
+   const lengths=[a,d].map(o=>distance(o.row[s][parent],o.row[s][j]))
+   const typical=(lengths[0]+lengths[1])/2,now=distance(b.row[s][parent],q)
+   const suspect=Number.isFinite(now+typical)&&Math.abs(lengths[0]-lengths[1])<.12*size&&Math.abs(now-typical)>.14*size
+   if(err<(suspect?.045:.09)*size)continue
+   const f=match(a.gray,b.gray,l,mid),back=match(d.gray,b.gray,r,mid)
+   if(distance(f,back)>Math.max(1.6/scale,.045*size))continue
+   const estimate=f.map((x,t)=>(x+back[t])/2)
+   if(distance(estimate,mid)<err*.75&&(!suspect||Math.abs(distance(estimate,b.row[s][parent])-typical)<Math.abs(now-typical)))
+    b.row[s][j]=estimate
+  }
+ }
+}
+
 const gaitReport=$('gaitReport')
 // Latorre et al. (2019), Table 2. Age groups are pooled across sex.
 const ageReference={
@@ -3917,27 +4188,29 @@ function referenceChart(metrics){
   const angle=2*Math.PI*k/metrics.length-Math.PI/2
   return [210+r*Math.cos(angle),157+r*Math.sin(angle)]
  }
- for(let z=-2;z<=3;z++){
-  const coordinates=metrics.map((_,k)=>point(k,16*(z+3)))
-  add('polygon',{points:coordinates.map(p=>p.join(',')).join(' '),fill:'none',stroke:z===0?'#607b8b':'#d0dfe6','stroke-width':z===0?2:1,'stroke-dasharray':z===0?'5 3':''})
- }
+ const ring=z=>metrics.map((_,k)=>point(k,12*(z+4)).join(',')).join(' ')
+ add('polygon',{points:ring(3),fill:'#f7fafc'})
+ for(let z=-3;z<=3;z++)add('polygon',{points:ring(z),fill:'none',stroke:z===0?'#627987':'#d9e5ec','stroke-width':z===0?1.6:.8,'stroke-linejoin':'round','stroke-dasharray':z===0?'4 4':'none'})
  metrics.forEach((metric,k)=>{
-  const [x,y]=point(k,96),[lx,ly]=point(k,112)
-  add('line',{x1:210,y1:157,x2:x,y2:y,stroke:'#d0dfe6'})
-  add('text',{x:lx,y:ly,'text-anchor':lx<195?'end':lx>225?'start':'middle','dominant-baseline':'middle',fill:'#153144','font-size':12},metric.label)
+  const [x,y]=point(k,84),[lx,ly]=point(k,102)
+  add('line',{x1:210,y1:157,x2:x,y2:y,stroke:'#d5e2e9','stroke-width':.85})
+  add('text',{x:lx,y:ly,'text-anchor':lx<195?'end':lx>225?'start':'middle','dominant-baseline':'middle',fill:'#28475c','font-size':12,'font-weight':550},metric.label)
  })
- for(const [index,color] of [[0,'#08766e'],[1,'#67439b']]){
-  const points=metrics.map((metric,k)=>{
-   const mean=metric.values[index]
-   if(mean===null)return null
-   const z=(mean-metric.mean)/metric.sd
-   return point(k,16*(Math.max(-3,Math.min(3,z))+3))
+ const marks=[]
+ for(const [index,color] of [[0,'#249ee8'],[1,'#a64d00']]){
+  const points=metrics.map((m,k)=>{
+   const v=m.values[index]
+   return Number.isFinite(v)?point(k,12*(4+Math.max(-3,Math.min(3,(v-m.mean)/m.sd)))):null
   })
-  for(let k=0;k<points.length;k++){
-   const a=points[k],b=points[(k+1)%points.length]
-   if(a&&b)add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':2.4,'stroke-dasharray':index?'6 3':'none'})
-  }
-  for(const p of points)if(p)add('circle',{cx:p[0],cy:p[1],r:4,fill:color})
+  const complete=points.every(Boolean)
+  let path=complete?'M'+points.map(p=>p.join(' ')).join(' L')+' Z':''
+  if(!complete)points.forEach((p,j)=>{const q=points[(j+1)%points.length];if(p&&q)path+='M'+p.join(' ')+' L'+q.join(' ')+' '})
+  if(path)add('path',{d:path,stroke:color,'stroke-width':2.1,'stroke-linejoin':'round','stroke-linecap':'round',fill:complete?color:'none','fill-opacity':.07})
+  for(const p of points)if(p)marks.push({p,color,index})
+ }
+ for(const {p:[x,y],color,index} of marks){
+  if(index)add('rect',{x:x-3,y:y-3,width:6,height:6,rx:1,fill:color,stroke:'white','stroke-width':1,transform:'rotate(45 '+x+' '+y+')'})
+  else add('circle',{cx:x,cy:y,r:5,fill:'white',stroke:color,'stroke-width':2})
  }
  return svg
 }
@@ -3968,6 +4241,9 @@ function showGaitReference(body,rows){
    if(young)gait.referenceSex=value||'All';else gait.referenceAge=value
    refresh()
   }))
+  controls.querySelector('select').options[0].disabled=true
+  controls.querySelectorAll('select')[1].options[0].textContent='Choose age band'
+  controls.querySelectorAll('select')[1].options[0].hidden=young
   const reference=young?youngReference[group]:ageReference[group]
   note.textContent=young?'2D video cohort · 84 healthy young adults · mean age 21.6 years.':'Comfortable walking in healthy adults · Kinect v2 reference · select an age band to compare.'
   const catalog=new Map([...ageMetrics,...youngMetrics])
@@ -3983,11 +4259,16 @@ function showGaitReference(body,rows){
   link.href=young?'https://doi.org/10.3389/fbioe.2026.1815411':'https://doi.org/10.1186/s12984-019-0568-y'
   link.target='_blank';link.rel='noopener noreferrer'
   link.textContent=young?'Puig-Diví et al. (2026), Table 5':'Latorre et al. (2019), Table 2'
+  if(reference&&plotted.length<3){
+   const status=document.createElement('p');status.className='gaitFoot'
+   status.textContent='The radar needs three matching measurements. Available values appear in the table.'
+   chart.append(status)
+  }
   if(plotted.length>=3){
    chart.append(referenceChart(plotted))
    const legend=document.createElement('p')
    legend.className='gaitLegend'
-   legend.innerHTML='<span style="--ink:#08766e">Left side</span><span style="--ink:#67439b">Right side</span><span style="--ink:#607b8b">Study mean</span><span style="--ink:#afc3cf">1 SD per ring</span>'
+   legend.innerHTML=['Left','Right'].map((s,j)=>plotted.some(m=>Number.isFinite(m.values[j]))?'<span data-side="'+s+'">'+s+'</span>':'').join('')+'<span class="refMean">Study mean</span><span>1 SD per ring</span>'
    chart.prepend(legend)
   }
   const table=document.createElement('table');table.className='gaitTable'
@@ -3999,6 +4280,7 @@ function showGaitReference(body,rows){
    const row=table.insertRow()
    for(const text of [metric.key,...metric.values.map(v=>v===null?'—':v.toFixed(2)),Number.isFinite(metric.mean)?metric.mean.toFixed(2)+' ± '+metric.sd.toFixed(2):'—'])row.insertCell().textContent=text
   }
+  for(const th of header.cells)if(gaitSides.includes(th.textContent))th.dataset.side=th.textContent
   chart.append(table)
   const foot=document.createElement('p');foot.className='gaitFoot'
   foot.textContent='Where shown, the radar displays differences in study SDs, capped at ±3. Study cohorts and measurement methods differ from this video. These differences describe gait and cannot estimate injury risk. '
@@ -4024,13 +4306,24 @@ $('strideMode').onchange=()=>{
  syncGaitControls()
 }
 function syncGaitControls(){
+ syncPoseTools()
  $('strideMode').value=gait.strideSide||''
  $('strideMode').parentElement.hidden=$('strideHelp').hidden=gait.plane!=='Sagittal'
  $('strideHelp').textContent=gait.strideSide?'Start and end will count as confirmed '+gait.strideSide.toLowerCase()+' initial contacts. Check both frames before analysis.':'If you trimmed to one stride, choose the foot that makes initial contact at both ends.'
  $('gaitActivity').value=gait.activity
  $('gaitSurface').value=gait.surface
  $('gaitPlane').value=gait.plane
- $('clearGaitAuto').hidden=!gait.auto
+ const front=gait.plane==='Frontal',belt=gait.surface==='Treadmill'
+ const action=gait.activity.toLowerCase()
+ $('gaitAuto').hidden=$('poseInstructions').hidden=front
+ $('poseFacingRow').hidden=front||!belt
+ $('poseFacing').options[0].textContent='Detect automatically'
+ $('clearGaitAuto').hidden=front||!gait.auto
+ $('captureGuide').textContent=front?
+  'Frontal '+action+' · manual analysis. Film from the front or back. Track markers in Section 3 and create projected angles in Section 4. Assign each angle below and mark initial contacts and toe-offs. Use two contacts per side for complete strides. '+(belt?'Use the treadmill display for speed.':'This view does not measure forward speed.'):
+  'Side-view '+action+' · keep the person and both feet visible. '+(belt?'Place the camera perpendicular to the belt. Check facing direction and use the treadmill display for speed.':'Use a fixed camera perpendicular to the walkway. Calibrate distance to estimate speed.')+' Include two initial contacts per side for complete left and right strides.'
+ $('gaitReview').querySelector('summary').textContent=front?'Assign angles and mark events':'Correct angles and review events'
+ $('angleHint').textContent=front?'Assign Section 4 angles by side, then select Generate report.':'An assigned Section 4 angle replaces the automatic angle for each qualifying stride. Select Generate report after changes.'
  const fields=$('gaitSignals')
  fields.replaceChildren()
  const available=angles.filter(angle=>angle.ids).map(angle=>angle.name)
@@ -4038,10 +4331,11 @@ function syncGaitControls(){
  $('gaitScope').textContent=real&&n?'Analysis range · frames '+(a+1)+'–'+(b+1)+' of '+n+(a||b<n-1?' · trimmed in Section 1':' · full video'):''
  if(available.length&&!Object.values(gait.signals).some(Boolean))$('gaitReview').open=true
  if(!available.length&&!gait.events.length)$('gaitReview').open=false
+ if(front)$('gaitReview').open=true
  $('clearGaitAuto').textContent=gait.manualOnly?'Include automatic angles':'Use manual angles only'
  for(const side of gaitSides){
   const group=document.createElement('fieldset'), title=document.createElement('legend')
-  title.textContent=side
+  title.textContent=side;title.dataset.side=side
   group.append(title)
   for(const label of gaitLabels[gait.plane]){
    const key=gaitSignalKey(side,label)
@@ -4063,6 +4357,7 @@ function gaitJump(frame,text){
  const button=document.createElement('button')
  button.type='button'
  button.textContent=text
+ if(/^(Left|Right) /.test(text))button.dataset.side=text.split(' ')[0]
  button.onclick=()=>{
   if(busy||!real)return
   go(frame)
@@ -4071,7 +4366,7 @@ function gaitJump(frame,text){
  return button
 }
 function renderGaitEvents(){
- $('gaitSwapSides').hidden=!gait.auto?.alternating
+ $('gaitSwapSides').hidden=gait.plane==='Frontal'||!gait.auto?.alternating
  const list=$('gaitEvents')
  list.replaceChildren()
  if(!gait.events.length){list.textContent='No events marked yet.';return}
@@ -4230,13 +4525,14 @@ function jointPlotData(events,{time,angleSamples},start,end){
    }
    const trace=[],inc=Math.max(1,Math.ceil((end-start)/650))
    let prev,cursor=0
-   for(let f=start;f<=end;f+=inc){
+   for(let f=start;f<=end;f=Math.min(end,f+inc)){
     while(cycles[cursor]&&cycles[cursor].last<f)cursor++
     const active=cycles[cursor]?.first<=f?cycles[cursor]:null
-    const source=active?active.manual:manual&&!automatic
+    const source=active?active.manual:!!manual&&(!automatic||!cycles.length&&Number.isFinite(manual(f)))
     if(prev!==undefined&&source!==prev)trace.push([time(f)-time(start),null])
     prev=source
     trace.push([time(f)-time(start),(source?manual:automatic)?.(f)])
+    if(f===end)break
    }
    plots.get(name)[side]=summarizeCycles({trace,cycles,rejected,angle,seen,total},cycles)
   }
@@ -4253,12 +4549,13 @@ function summarizeCycles(side,cycles){
  }
  return {...side,cycles,stride,sd,strides:cycles.length}
 }
-function jointReport(name,sides){
+function jointReport(name,sides,modeX){
  const box=document.createElement('section')
  box.className='jointReview'
  const all=gaitSides.flatMap(side=>(sides[side]?.cycles||[]).map(c=>({side,c})))
  if(!all.length){
-  const f=drawJointComparison(name,sides,false)
+  if(modeX==='cycle')return
+  const f=drawJointComparison(name,sides,false,false,modeX)
   if(f){
    const note=document.createElement('p');note.className='gaitFoot'
    note.textContent='No complete cycle. Showing partial tracks only.'
@@ -4296,7 +4593,7 @@ function jointReport(name,sides){
    }
   }
   content.replaceChildren()
-  const fig=drawJointComparison(name,view,true,true)
+  const fig=drawJointComparison(name,view,modeX==='cycle',true,modeX)
   const grid=document.createElement('div');grid.className='angleMetrics'
   for(const side of gaitSides){
    const d=view[side]
@@ -4304,7 +4601,7 @@ function jointReport(name,sides){
    const tag=document.createElement('p');tag.className='jointSource'
    const c=d.cycles[0],angle=c.manual?d.angle:null
    const convention=angle?(angle.kind==='joint'?angle.anat?'straight 0°':'straight 180°':angle.kind==='ankle'?(angle.neutral?'90° offset':'no offset'):'segment')+(angle.rev?' · flipped':''):''
-   tag.textContent=side+' · '+c.source+(convention?' · '+convention:'')+' · '+d.strides+(d.strides===1?' stride':' strides')
+   tag.dataset.side=side;tag.textContent=side+' · '+c.source+(convention?' · '+convention:'')+' · '+d.strides+(d.strides===1?' stride':' strides')
    if(c.manual)tag.className+=' manualSource'
    content.append(tag)
   }
@@ -4329,19 +4626,19 @@ function jointReport(name,sides){
   grid.append(table);content.append(grid)
   const hint=document.createElement('p');hint.className='gaitFoot'
   const hasToe=visible.some(s=>view[s].cycles.some(c=>'toe' in c.metrics))
-  hint.textContent='Timing is % of the stride.'+(hasToe?' Phase values use confirmed toe-offs.':' Confirm or mark toe-off for stance and swing values.')
+  hint.textContent='Time of maximum is measured as a percentage of each complete stride.'+(hasToe?' Phase values use confirmed toe-offs.':' Confirm or mark toe-off for stance and swing values.')
   content.append(hint)
  }
  if(mixed){
-  const note=document.createElement('p');note.className='gaitFoot';note.textContent='Manual and automatic strides are summarized separately because angle definitions can differ. Use the menu to review either group.'
+  const note=document.createElement('p');note.className='gaitFoot';note.textContent='Manual and automatic strides are summarized separately because angle conventions can differ. Use the menu to review each source.'
   box.append(note)
  }
  select.onchange=()=>draw(select.value)
- draw(mixed?'manual':'all')
+ select.value=mixed?'manual':'all';draw(select.value)
  return box
 }
-function drawJointComparison(name,sides,useCycle=true,embedded=false){
- const colors={Left:'#08766e',Right:'#67439b'}
+function drawJointComparison(name,sides,useCycle=true,embedded=false,modeX){
+ const colors={Left:'#249ee8',Right:'#a64d00'}
  const normalized=useCycle&&gaitSides.some(side=>sides[side]?.strides)
  const data=gaitSides.map(side=>[side,sides[side]?.[normalized?'stride':'trace']||[]])
  const shown=data.filter(([,line])=>line.some((p,i)=>i>=2&&[p,line[i-1],line[i-2]].every(q=>Number.isFinite(q[1])))).map(([side])=>side)
@@ -4353,8 +4650,8 @@ function drawJointComparison(name,sides,useCycle=true,embedded=false){
   if(Number.isFinite(sd))extent.push(y-sd,y+sd)
  }
  const min=Math.min(...extent),max=Math.max(...extent)
- const lo=Math.floor((min-2)/5)*5,hi=Math.ceil((max+2)/5)*5
- const end=normalized?100:Math.max(...data.flatMap(([,line])=>line.map(([x])=>x)))
+ const [lo,hi,tick]=degreeAxis(min,max)
+ const end=normalized?100:elapsed(b)-elapsed(a)
  if(!(end>0))return
  const figure=document.createElement('figure'),title=document.createElement('figcaption')
  figure.className='gaitJointPlot';title.textContent=name
@@ -4369,12 +4666,13 @@ function drawJointComparison(name,sides,useCycle=true,embedded=false){
   svg.append(el)
  }
  const px=x=>52+372*x/end,py=y=>160-136*(y-lo)/(hi-lo)
- for(let j=0;j<=4;j++){
-  const y=lo+(hi-lo)*j/4
-  add('line',{x1:52,x2:424,y1:py(y),y2:py(y),stroke:'#dce7ec'})
+ for(let y=lo;y<=hi;y+=tick){
+  add('line',{x1:52,x2:424,y1:py(y),y2:py(y),stroke:y===0?'#839caa':'#dce7ec','stroke-width':y===0?1.5:1})
   add('text',{x:46,y:py(y)+4,'text-anchor':'end',fill:'#385566','font-size':12},Number(y.toFixed(1))+'°')
+ }
+ for(let j=0;j<=4;j++){
   const x=end*j/4
-  add('text',{x:px(x),y:179,'text-anchor':'middle',fill:'#385566','font-size':12},normalized?x+'%':x.toFixed(2))
+  add('text',{x:px(x),y:179,'text-anchor':'middle',fill:'#385566','font-size':12},normalized||modeX==='range'?j*25+'%':x.toFixed(2))
  }
  if(normalized)for(const [side,line] of data){
   let band=[]
@@ -4402,42 +4700,57 @@ function drawJointComparison(name,sides,useCycle=true,embedded=false){
    const d=points.map(([x,y],k)=>{
     return (k?'L':'M')+px(x).toFixed(2)+' '+py(y).toFixed(2)
    }).join(' ')
-   add('path',{d,fill:'none',stroke:colors[side],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':side==='Right'?'6 3':''})
+   add('path',{d,fill:'none',stroke:colors[side],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':side==='Right'&&shown.length>1?'6 3':''})
   }
  }
- add('text',{x:238,y:200,'text-anchor':'middle',fill:'#385566','font-size':12},normalized?'Gait cycle · initial contact to initial contact':'Time from selection start (s)')
+ add('text',{x:238,y:200,'text-anchor':'middle',fill:'#385566','font-size':12},normalized?'Gait cycle · same-side contacts':modeX==='range'?'Selected video interval (%)':'Time from selection start (s)')
  const note=document.createElement('p')
  note.className='gaitFoot'
  note.textContent=normalized?gaitSides.map(side=>side+' · '+(sides[side]?.strides?sides[side].strides+(sides[side].strides===1?' stride':' strides'):'no qualifying stride')).join(' · '):'Elapsed video time · gaps indicate unavailable estimates.'
  const key=document.createElement('div');key.className='gaitJointKey'
  for(const side of shown){
-  const label=document.createElement('span');if(side==='Right')label.className='rightTrace';label.style.setProperty('--trace-color',colors[side]);label.textContent=side
+  const label=document.createElement('span');if(side==='Right'&&shown.length>1)label.className='rightTrace';label.style.setProperty('--trace-color',colors[side]);label.textContent=side+(!normalized&&!sides[side]?.strides?' · partial':'');label.style.color=side==='Left'?'#076aaf':colors[side]
   key.append(label)
  }
  if(!embedded)figure.append(title)
  figure.append(key,svg)
- if(!embedded||!normalized)figure.append(note)
- if(gaitSides.some(side=>sides[side]?.strides)){
-  const toggle=document.createElement('button')
-  toggle.type='button';toggle.textContent=normalized?'View video time':'View gait cycle'
-  toggle.onclick=()=>{const updated=drawJointComparison(name,sides,!normalized,embedded);if(updated)figure.replaceWith(updated)}
-  figure.append(toggle)
- }
+ if(normalized&&!embedded)figure.append(note)
  return figure
+}
+function degreeAxis(min,max){
+ const step=[5,10,15,20,25,30,40,45,50,60,90,120,180].find(v=>Math.ceil((max+1)/v)-Math.floor((min-1)/v)<=6)||Math.ceil((max-min+2)/5)
+ return [Math.floor((min-1)/step)*step,Math.ceil((max+1)/step)*step,step]
 }
 function addJointComparisons(body,plots){
  if(!plots?.size)return
  const block=document.createElement('section'), h=document.createElement('h3'), note=document.createElement('p')
  block.className='gaitJointComparisons';h.textContent='Joint angle comparisons'
  note.className='gaitFoot';note.textContent='Angle summaries and cycle graphs use the same strides. Each joint needs both contact frames and at least 91 of 101 cycle points. Shading shows ±1 SD wherever two or more strides contribute. Video time also shows partial strides.'
- const figures=[...plots].map(([name,sides])=>jointReport(name,sides)).filter(Boolean)
- if(!figures.length)return
+ const hasCycles=[...plots.values()].some(sides=>Object.values(sides).some(d=>d.strides))
+ const partial=[...plots.values()].some(sides=>Object.values(sides).some(d=>!d.strides&&d.trace.some(p=>Number.isFinite(p[1]))))
+ const controls=document.createElement('nav'),label=document.createElement('label'),menu=document.createElement('select')
+ menu.setAttribute('aria-label','Horizontal axis')
+ menu.add(new Option('Video time (s)','time'));menu.add(new Option('Selected interval (%)','range'))
+ if(hasCycles)menu.add(new Option('Gait cycle (%)','cycle'))
+ menu.value=gait.plotMode==='cycle'&&!hasCycles?'time':(['cycle','time','range'].includes(gait.plotMode)?gait.plotMode:partial||!hasCycles?'time':'cycle')
+ label.append('Horizontal axis ',menu);controls.append(label)
+ const charts=document.createElement('div');charts.className='jointStack'
+ function redraw(){
+  const mode=menu.value
+  const figures=[...plots].map(([name,sides])=>jointReport(name,sides,mode)).filter(Boolean)
+  charts.replaceChildren(...figures)
+  units.textContent=mode==='cycle'?'Each side starts at its own initial contact. Only complete qualifying strides appear.':(mode==='range'?'0–100% spans the selected video interval. ':'Both sides share the same video timestamps. ')+'Partial traces are visible but excluded from stride averages.'
+  if(gait.plane==='Sagittal'&&gait.auto&&!gait.manualOnly&&!gait.auto.fallback)units.textContent+=' Automatic ankle angles use 0° at neutral.'
+ }
+ menu.onchange=()=>{gait.plotMode=menu.value;redraw()}
  if(gait.auto?.positionFilter&&!gait.manualOnly&&gait.plane==='Sagittal')note.textContent+=' Automatic estimates use a zero-phase 6 Hz position filter on continuous runs of at least 9 samples above 12 Hz. Shorter runs stay unfiltered. Gap limit '+(gait.auto.protocol?.[0]==='Running'?'50':'100')+' ms. Hip flexion uses the trunk and thigh.'
  else if(gait.auto&&gait.plane==='Sagittal'&&gait.auto.filtered)note.textContent+=' Automatic angles are smoothed. Landmark gaps up to 0.10 s may be interpolated. Check for errors when limbs overlap.'
  const info=document.createElement('details'),summary=document.createElement('summary')
  summary.textContent='How the angles were calculated'
  note.textContent+=' Assigned angles use the graph filter settings and Section 4 conventions. Check the angle direction and neutral position before comparing sides. A maximum is the largest numerical angle, which may represent extension for a mechanical angle.'
- info.append(summary,note);block.append(h,...figures,info)
+ const units=document.createElement('p');units.className='gaitFoot'
+ redraw();if(!charts.childElementCount)return
+ info.append(summary,note);block.append(h,controls,units,charts,info)
  body.append(block)
 }
 
@@ -4454,7 +4767,7 @@ function renderGaitReport(result,events){
  body.className='gaitBody';cards.className='gaitCounts'
  for(const side of gaitSides){
   const card=document.createElement('div'), value=document.createElement('strong')
-  value.textContent=counts[side];card.append(value,side+' complete strides');cards.append(card)
+  card.dataset.side=side;value.textContent=counts[side];card.append(value,side+(counts[side]===1?' complete stride':' complete strides'));cards.append(card)
  }
  const notice=$('alphaNotice').cloneNode(true);notice.removeAttribute("id")
  body.append(notice,cards)
@@ -4472,7 +4785,13 @@ function renderGaitReport(result,events){
  if(gait.auto&&gait.plane==='Sagittal'){
   const quality=document.createElement('p')
   quality.className='gaitFoot'
-  quality.textContent='Lower-limb landmarks visible in '+gait.auto.valid+' of '+gait.auto.total+' sampled frames. Review contact and toe-off estimates before interpreting the report. Ankle angles are especially sensitive to foot visibility.'
+  if(gait.auto.landmarks){
+   const review=document.createElement('button')
+   review.textContent='Review pose on video'
+   review.onclick=()=>{stop();$('poseVisible').checked=true;syncPoseTools();if(i<gait.auto.start||i>gait.auto.end)go(gait.auto.start);else paint();$('stage').scrollIntoView({block:'center'})}
+   body.append(review)
+  }
+  quality.textContent=(gait.auto.edits?.length?gait.auto.edits.length+' manual pose correction'+(gait.auto.edits.length===1?'':'s')+'. ':'')+'Lower-limb landmarks visible in '+gait.auto.valid+' of '+gait.auto.total+' sampled frames. Review contact and toe-off estimates before interpreting the report. Ankle angles are especially sensitive to foot visibility.'
   body.append(quality)
   if(gait.auto.positionFilter&&(gait.auto.alternating||gait.auto.strideSide)){
    const eventList=document.createElement('nav')
@@ -4509,7 +4828,7 @@ function renderGaitReport(result,events){
    }
    if(rows.rows.length){
     const note=document.createElement('p');note.className='gaitFoot'
-    note.textContent='Coverage counts sampled frames with all required landmarks before interpolation, within the analyzed range. Each automatic stride needs at least 80% observed samples and five samples total. Coverage does not measure accuracy.'
+    note.textContent='Coverage counts sampled frames with the required landmarks before gap filling. It can include corrected positions. Each automatic stride needs at least 80% observed samples and five samples total. Coverage does not measure accuracy.'
     const details=document.createElement('details'),sum=document.createElement('summary')
     sum.textContent='Tracking coverage';details.append(sum,panel,note);body.append(details)
    }
@@ -4573,6 +4892,7 @@ function renderGaitReport(result,events){
  evidenceTitle.textContent='Review event frames'
  for(const ev of events)links.append(gaitJump(ev.frame,ev.side+' '+ev.type.toLowerCase()+' · '+(ev.frame+1)+(ev.entry?' · review entry':ev.proxy?' · review estimate':'')))
  evidence.append(evidenceTitle,links);if(!(gait.auto?.positionFilter&&(gait.auto.alternating||gait.auto.strideSide)&&gait.plane==='Sagittal'))body.append(evidence)
+ for(const th of body.querySelectorAll('thead th'))if(gaitSides.includes(th.textContent))th.dataset.side=th.textContent
  gaitReport.append(heading,body)
  gaitReport.hidden=false
 }
@@ -4585,7 +4905,11 @@ function reportAngles(side,auto,start,end,time,running){
  const times=raw.map((_,i)=>time(lo+i))
  return poseNames.slice(0,auto.fallback?2:3).map((label,j)=>{
   const values=raw.map(row=>row?.[j])
-  if(auto.positionFilter)return [label,f=>values[f-lo],f=>auto.sides[side][(f-auto.start)/auto.step]?.observed?.[j]]
+  if(auto.positionFilter)return [label,f=>values[f-lo],f=>{
+   const observed=auto.sides[side][(f-auto.start)/auto.step]?.observed?.[j]
+   if(observed===false&&auto.edits?.some(e=>e.frame===f&&e.side===side&&[[0,1,2],[1,2,3],[2,3,4,5]][j].includes(e.j)))return Number.isFinite(values[f-lo])
+   return observed
+  }]
   const clean=values.map((v,i)=>[values[i-1],v,values[i+1]].every(Number.isFinite)?poseMedian([values[i-1],v,values[i+1]]):v)
   const filtered=clean.map((v,i)=>{
    if(!Number.isFinite(v))return null
@@ -4603,7 +4927,7 @@ function reportAngles(side,auto,start,end,time,running){
   return [label,f=>filtered[f-lo]]
  })
 }
-function generateGaitReport(){
+function generateGaitReport(quiet=false){
  if(!real||busy){$('gaitMessage').textContent=busy?'Wait for the frame to finish loading, then generate the report.':'Open a video first.';return}
  stop()
  series.clear()
@@ -4638,6 +4962,7 @@ function generateGaitReport(){
    const before=automaticSample(side,f),after=automaticSample(side,l)
    return pair(manual?.[f],manual?.[l],'assigned foot marker',true)
     ||(poseAngles&&!gait.auto.fallback?pair(before?.heel,after?.heel,'tracked heel',true):null)
+    ||(poseAngles&&gait.auto.fallback?pair(before?.ankle,after?.ankle,'estimated ankle positions at contact',true):null)
     ||pair(first.anchor,last.anchor,gait.auto?.fallback?'estimated ankle positions at contact':'estimated heel positions at contact',true)
     ||pair(automaticPelvis(f),automaticPelvis(l),'pelvis displacement estimate',false)
   }
@@ -4657,20 +4982,31 @@ function generateGaitReport(){
  const unused=available.filter(o=>!assigned.has(o.name))
  if(unused.length)result.messages.push('Section 4 angles awaiting assignment: '+unused.map(o=>o.name).join(', ')+'. Choose the joint and side in Section 7, then generate the report again.')
  if(automatic&&!poseAngles)result.messages.push(gait.manualOnly?'Only assigned manual angles are shown.':'Automatic side labels were uncertain. Assign manual angles or try another side-view clip.')
- if(automatic&&gait.auto.strideSide)result.messages.push('Single stride · '+gait.auto.strideSide+' initial contacts supplied by the selected boundaries. Only that side has a complete cycle.')
+ if(automatic&&gait.auto.strideSide)result.messages.push('Selected boundaries mark '+gait.auto.strideSide.toLowerCase()+' initial contacts. Both sides can be viewed in video time. A complete stride needs two contacts of the same foot.')
  if(automatic&&!gait.auto.strideSide&&!result.counts.Left&&!result.counts.Right)result.messages.push('If the clip begins and ends at initial contact of the same foot, select One left stride or One right stride in Section 7 and analyze again. Partial traces use the original pose labels.')
  if(!result.counts.Left&&!result.counts.Right)result.messages.push('No complete stride in frames '+(a+1)+'–'+(b+1)+'. Check the trim in Section 1 or mark two initial contacts for the same foot in Section 7.')
  else for(const [label,sides] of plots)for(const side of gaitSides){
   if(result.counts[side]&&sides[side]&&!sides[side].strides)result.messages.push(side+' '+label.toLowerCase()+' has no qualifying cycle. Check the contact frames and landmark coverage.')
  }
- result.speedNote=gait.surface==='Treadmill'?'Video calibration measures movement relative to the frame. Use measured belt speed for treadmill trials.':!useDistance?'To estimate overground speed, use a calibrated side-view video and mark two initial contacts on the same side.':speedMethods.size?'Overground speed from '+[...speedMethods].join(' or ')+'. Use a stationary camera and align calibrated X with the walking direction.':'Speed needs usable positions at both contacts of a complete stride. Assign a tracked foot marker or rerun markerless analysis.'
+ result.speedNote=gait.plane==='Frontal'?(gait.surface==='Treadmill'?'Read speed from the treadmill display.':'Forward speed and stride length are unavailable in the frontal view.'):gait.surface==='Treadmill'?'Video calibration measures movement relative to the frame. Use measured belt speed for treadmill trials.':!useDistance?'To estimate overground speed, use a calibrated side-view video and mark two initial contacts on the same side.':speedMethods.size?'Overground speed from '+[...speedMethods].join(' or ')+'. Use a stationary camera and align calibrated X with the walking direction.':'Speed needs usable positions at both contacts of a complete stride. Assign a tracked foot marker or rerun markerless analysis.'
  renderGaitReport(result,events)
  $('gaitMessage').textContent='Report generated from events within the selected frame range.'
+ if(quiet===true)return
  if(narrow.matches)switchTool(6,false)
  gaitReport.scrollIntoView({block:'start'})
 }
 for(const [id,key] of [['gaitActivity','activity'],['gaitSurface','surface'],['gaitPlane','plane']]){
- $(id).onchange=()=>{gait[key]=$(id).value;syncGaitControls()}
+ $(id).onchange=()=>{
+  if(key==='plane'){
+   if(gait.plane==='Frontal')gait.frontalEvents=gait.events
+   else gait.sagittalEvents=gait.events
+   gait.events=($(id).value==='Frontal'?gait.frontalEvents:gait.sagittalEvents)||[]
+  }
+  gait[key]=$(id).value;gaitReport.hidden=true;$('gaitMessage').textContent=''
+  if(key==='surface')$('poseFacing').value=''
+  if(gait.plane==='Sagittal'&&gait.auto?.protocol&&gait.auto.protocol.join('/')!==[gait.activity,gait.surface].join('/'))$('gaitMessage').textContent='Run automatic analysis again for these settings or return to the original activity and surface.'
+  syncGaitControls();if(real&&!busy)paint()
+ }
 }
 $('gaitTool').addEventListener('toggle',()=>{if($('gaitTool').open)syncGaitControls()})
 $('gaitIC').onclick=()=>addGaitEvent('Initial contact')
@@ -4679,6 +5015,7 @@ $('gaitGenerate').onclick=generateGaitReport
 function restoreGait(saved){
  gait=newGait()
  if(!saved||typeof saved!=='object')return
+ if(['cycle','time','range'].includes(saved.plotMode))gait.plotMode=saved.plotMode
  if(['Age group','Young adult cohort'].includes(saved.referenceMode))gait.referenceMode=saved.referenceMode
  if(Object.hasOwn(ageReference,saved.referenceAge))gait.referenceAge=saved.referenceAge
  if(Object.hasOwn(youngReference,saved.referenceSex))gait.referenceSex=saved.referenceSex
@@ -4691,8 +5028,12 @@ function restoreGait(saved){
   gait.events.sort((x,y)=>x.frame-y.frame)
  }
  gait.manualOnly=saved.manualOnly===true
+ for(const key of ['frontalEvents','sagittalEvents'])if(Array.isArray(saved[key]))gait[key]=saved[key].filter(e=>e&&gaitSides.includes(e.side)&&['Initial contact','Toe-off'].includes(e.type)&&Number.isInteger(e.frame)&&e.frame>=0&&e.frame<n)
  const auto=saved.auto
  if(auto&&Number.isInteger(auto.start)&&Number.isInteger(auto.end)&&Number.isInteger(auto.step)&&auto.step>0&&auto.start>=0&&auto.end<n&&auto.end>=auto.start&&Number.isInteger(auto.valid)&&Number.isInteger(auto.total)&&auto.total<=1800&&gaitSides.every(side=>Array.isArray(auto.sides?.[side])&&auto.sides[side].length===auto.total&&auto.sides[side].every(row=>Array.isArray(row?.angles)&&row.angles.length===3&&(row.heel===null||Array.isArray(row.heel)&&row.heel.length===2&&row.heel.every(Number.isFinite))))){
+  const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+  auto.landmarks=!!auto.landmarks&&gaitSides.every(side=>auto.sides[side].every(r=>Array.isArray(r.points)&&r.points.length===6&&r.points.every(p=>p===null||validPoint(p))))
+  auto.edits=auto.landmarks&&Array.isArray(auto.edits)?auto.edits.filter(e=>e&&gaitSides.includes(e.side)&&Number.isInteger(e.frame)&&e.frame>=auto.start&&e.frame<=auto.end&&Number.isInteger(e.j)&&e.j>=0&&e.j<6&&validPoint(e.point)&&Number.isFinite(e.radius)):[]
   gait.auto=auto
  }
  for(const key of ['signals','feet']){
@@ -4730,7 +5071,7 @@ function poseModel(){
    for(const key of ['wasmLoaderPath','wasmBinaryPath'])wasm[key]=embeddedUrl(wasm[key].split('/').pop())
    return PoseLandmarker.createFromOptions(wasm,{
     baseOptions:{modelAssetBuffer:embeddedBytes('full.task'),delegate:'CPU'},
-    runningMode:'VIDEO',numPoses:1
+    runningMode:'IMAGE',numPoses:1
    })
   })().catch(error=>{poseModelPromise=null;throw error})
  }
@@ -4882,7 +5223,10 @@ function supportContacts(samples,seconds,facing,fallback,running,single=false){
    cost+=Math.abs(d-fit);n++
   }
   if(n<span*1.5)continue
-  const score=cost/n+Math.abs(after)*.28-reach*.12
+  // Penalize a foot that is still rising or sliding after suspected ground contact.
+  const settled=lead.slice(i+1,i+span+1).filter(q=>q&&q.side===foot.side)
+  const drift=settled.length>=2?poseMedian(settled.map(q=>Math.hypot(q.p[0]-foot.p[0],q.p[1]-foot.p[1])/scale)):0
+  const score=cost/n+Math.abs(after)*.28-reach*.12+Math.min(.10,drift)*.30
   candidates.push({i,score,...foot})
  }
  const selected=[]
@@ -4920,6 +5264,7 @@ function supportContacts(samples,seconds,facing,fallback,running,single=false){
    if(incoming-outgoing>best){best=incoming-outgoing;at=j}
   }
   q.i=at
+  if(lead[at]?.side===q.side)q.p=lead[at].p
  }
  const result=[]
  for(const q of selected){
@@ -4976,7 +5321,7 @@ function estimatePoseEvents(samples,activity,seconds,fallback,facing){
  for(const side of gaitSides){
   const points=samples.map(row=>row[side])
   const signs=points.flatMap(p=>p[4]&&p[5]?[p[5][0]-p[4][0]]:[])
-  const direction=fallback?facing:Math.sign(poseMedian(signs))
+  const direction=facing||Math.sign(poseMedian(signs))
   const leg=poseMedian(points.flatMap(p=>p[1]&&p[3]?[Math.hypot(...poseVector(p[1],p[3]))]:[]))
   if(!direction||!leg)continue
   const relative=index=>points.map((p,k)=>{
@@ -5169,6 +5514,46 @@ function recoverProximal(rows,samples,t){
  return rows
 }
 // Retain observed support separately from estimates made across short gaps.
+// In fixed-camera walking only, use a stable patch of support to check
+// transient foot collapse at crossover. Preserve landing and heel rise.
+function checkFootSupport(rows,side,events,frames,t){
+ const dist=(a,b)=>a&&b?Math.hypot(a[0]-b[0],a[1]-b[1]):Infinity
+ const typical=poseMedian(rows.map(p=>dist(p[4],p[5])).filter(Number.isFinite))
+ if(!typical)return
+ for(const contact of events){
+  if(contact.side!==side||contact.type!=='Initial contact')continue
+  const start=frames.indexOf(contact.frame),next=events.find(e=>e.type==='Initial contact'&&e.frame>contact.frame)
+  if(start<0||!next)continue
+  const end=frames.indexOf(next.frame)
+  if(end-start<9)continue
+  const ids=[]
+  for(let k=start+1;k<end;k++){
+   const phase=(t[k]-t[start])/(t[end]-t[start])
+   if(phase>=.18&&phase<=.92&&rows[k].slice(3).every(Boolean))ids.push(k)
+  }
+  const stable=ids.filter(k=>{
+   const d=dist(rows[k][4],rows[k][5])
+   return d>.84*typical&&d<1.24*typical
+  })
+  if(stable.length<5)continue
+  const ref=[3,4,5].map(j=>[0,1].map(axis=>poseMedian(stable.map(k=>rows[k][j][axis]))))
+  const residual=k=>Math.max(...ref.map((p,j)=>dist(rows[k][j+3],p)))
+  if(poseMedian(stable.map(residual))>.32*typical)continue
+  for(const k of ids){
+   const p=rows[k],len=dist(p[4],p[5])
+   if(len>.78*typical&&residual(k)<.45*typical)continue
+   // Replace only where a stable sample exists both before and after.
+   const before=stable.filter(u=>u<k&&residual(u)<.32*typical).at(-1)
+   const after=stable.find(u=>u>k&&residual(u)<.32*typical)
+   if(before==null||after==null||t[after]-t[before]>.19)continue
+   for(let j=3;j<=5;j++){
+    const a=rows[before][j],b=rows[after][j]
+    if(dist(a,b)<.42*typical&&dist(p[j],ref[j-3])>.24*typical)
+     p[j]=a.map((x,h)=>x+(b[h]-x)*(t[k]-t[before])/(t[after]-t[before]))
+   }
+  }
+ }
+}
 function gaitPositions(points,t,run){
  const dt=poseMedian(t.slice(1).map((v,i)=>v-t[i]).filter(v=>v>0))
  const gap=run?.05:.1
@@ -5185,6 +5570,14 @@ function gaitPositions(points,t,run){
     if(lens[k])rows[k][j+1]=null
    }
   }
+ }
+ // Reject a single abrupt reversal at a clip boundary if all three
+ // distal landmarks agree on the displacement. Use a short linear estimate.
+ for(const k of [0,rows.length-1]){
+  const step=k===0?1:-1,A=rows[k],B=rows[k+step],C=rows[k+2*step],D=rows[k+3*step]
+  if(!leg||!D||![A,B,C,D].every(p=>p.slice(3).every(Boolean)))continue
+  if(![3,4,5].every(j=>length(A[j],B[j])>.16*leg&&length(B[j],C[j])<.13*leg&&length(C[j],D[j])<.13*leg))continue
+  for(const j of [3,4,5])A[j]=B[j].map((x,d)=>x+(x-D[j][d])*.5)
  }
  const smooth=rows.map(()=>Array(6).fill(null))
  for(let j=0;j<6;j++){
@@ -5224,7 +5617,7 @@ function gaitPositions(points,t,run){
 }
 // Look for a posterior foot excursion followed by forward swing. Only use
 // complete same-side cycles with one intervening opposite contact.
-function walkingOffs(ic,tracks,t,frames,dir,fallback){
+function walkingOffs(ic,tracks,t,frames,dir,fallback,run=false){
  const out=[]
  if(!dir)return out
  const index=new Map(frames.map((f,k)=>[f,k]))
@@ -5233,7 +5626,7 @@ function walkingOffs(ic,tracks,t,frames,dir,fallback){
   if(a.side!==c.side||b.side===a.side)continue
   const l=index.get(a.frame),m=index.get(b.frame),r=index.get(c.frame)
   const duration=t[r]-t[l]
-  if(!(duration>.52&&duration<2.4&&m>l&&m<r))continue
+  if(!(duration>(run?.32:.52)&&duration<(run?1.55:2.4)&&m>l&&m<r))continue
   const foot=fallback?3:5
   const x=tracks[a.side].smooth,other=tracks[b.side].smooth
   const reach=k=>{
@@ -5242,9 +5635,9 @@ function walkingOffs(ic,tracks,t,frames,dir,fallback){
    return dir*(p[0]-(hip[0]+op[0])/2)
   }
   let best=null
-  for(let k=m;k<r-1;k++){
+  for(let k=run?l+1:m;k<r-1;k++){
    const phase=(t[k]-t[l])/duration
-   if(phase<.33||phase>.83)continue
+   if(phase<(run?.14:.33)||phase>(run?.65:.83))continue
    const y=reach(k),u=reach(k-1),v=reach(k+1)
    if(![y,u,v].every(Number.isFinite)||y>u||y>v||y>=0)continue
    let h=k+1
@@ -5253,7 +5646,7 @@ function walkingOffs(ic,tracks,t,frames,dir,fallback){
    const size=a.scale||Math.hypot(...(poseVector(x[k][1],x[k][3])||[0,0]))
    if(!size||!Number.isFinite(z)||z-y<size*.035)continue
    // Prefer an observed sample if the minimum lands in a one-frame dropout.
-   const found=[k,k-1,k+1].filter(h=>h>=m&&h<r&&Math.abs(t[h]-t[k])<=.0201&&tracks[a.side].raw[h][foot]&&tracks[a.side].raw[h][1]&&tracks[b.side].raw[h][1]&&Number.isFinite(reach(h))&&reach(h)-y<.015*size).sort((a,b)=>reach(a)-reach(b))[0]
+   const found=[k,k-1,k+1].filter(h=>h>=(run?l+1:m)&&h<r&&Math.abs(t[h]-t[k])<=.0201&&tracks[a.side].raw[h][foot]&&tracks[a.side].raw[h][1]&&tracks[b.side].raw[h][1]&&Number.isFinite(reach(h))&&reach(h)-y<.015*size).sort((a,b)=>reach(a)-reach(b))[0]
    if(found!=null&&(!best||y<best.y))best={y,k:found}
   }
   if(best)out.push({frame:frames[best.k],side:a.side,type:'Toe-off',estimated:true,proxy:fallback?'ankle':'toe'})
@@ -5274,7 +5667,8 @@ async function analyzeGaitAutomatically(){
  const within=e=>e.frame>=a&&e.frame<=b
  const previous=gait.events.filter(within)
  const complete=list=>gaitSides.some(side=>list.filter(e=>e.side===side&&e.type==='Initial contact').length>=2)
- if(previous.length&&!confirm('Replace events in the selected range if a complete stride is detected? Your marker tracks and Section 4 angles will be kept.'))return
+ if(gait.auto?.edits?.length&&!confirm('A new analysis will replace your pose corrections. Save a project first if you want to keep them. Continue?'))return
+ if(!gait.auto?.edits?.length&&previous.length&&!confirm('Replace events in the selected range if a complete stride is detected? Your marker tracks and Section 4 angles will be kept.'))return
  stop()
  const file=clip,start=a,end=b,width=W,height=H,activity=gait.activity,duration=v.duration
  const controller=new AbortController(),signal=controller.signal
@@ -5301,6 +5695,7 @@ async function analyzeGaitAutomatically(){
   let detected
   for(;;){
   samples.length=0
+  const refine=poseRefiner(width,height)
   const startModel=async()=>{
    if(fallback){progress.textContent='Loading the CPU pose model…';return fallbackPoseModel()}
    try{return await poseModel()}
@@ -5312,19 +5707,16 @@ async function analyzeGaitAutomatically(){
    $('poseFacingRow').hidden=false
    throw Error('Choose the direction the person faces, then run treadmill analysis again.')
   }
-  const stamp=performance.now()
-  // The shared model requires increasing timestamps across separate analyses.
-  const offset=Math.max(stamp,previousPoseStamp+1)
   await new Promise(resolve=>setTimeout(resolve,0))
   for(let frame=from;frame<=to;frame+=step){
    if(signal.aborted)throw new DOMException('Cancelled','AbortError')
    const target=Math.min(duration-.00001,at(frame)+.25*(at(frame+1)-at(frame)))
    await decodedPoseFrame(scratch,target,signal)
-   previousPoseStamp=Math.max(previousPoseStamp+1,offset+1000*(at(frame)-at(start)))
+
    if(fallback)samples.push({frame,...model(scratch,width,height)})
    else{
     try{
-     const result=model.detectForVideo(scratch,previousPoseStamp)
+     const result=model.detect(scratch)
      const landmarks=result.landmarks?.[0]||[]
      const sample={frame}
      for(const side of gaitSides)sample[side]=poseIds[side].map(id=>posePoint(landmarks[id],width,height))
@@ -5338,6 +5730,7 @@ async function analyzeGaitAutomatically(){
      samples.length=0;frame=from-step
     }
    }
+   if(samples.length)refine(scratch,samples.at(-1))
    if(samples.length%4===1){
     progress.textContent='Tracking frame '+(frame-from+1)+' of '+(to-from+1)+'…'
     await new Promise(resolve=>setTimeout(resolve,0))
@@ -5358,6 +5751,8 @@ async function analyzeGaitAutomatically(){
   }
   const auto={filtered:true,step,start,end,valid,fallback,alternating:activity==='Walking'&&gait.surface==='Overground',total:samples.length,sides:{},pelvis:samples.map(row=>{const left=row.Left[1],right=row.Right[1];return left&&right?[(left[0]+right[0])/2,(left[1]+right[1])/2]:null})}
   detected=strideSide?singleContacts(samples,strideSide,localTime,fallback,chosenDirection,activity,gait.surface==='Overground'):estimatePoseEvents(contextRows,activity,localTime,fallback,chosenDirection).filter(within)
+  gait.plotMode=undefined
+  auto.landmarks=true;auto.direction=chosenDirection;auto.edits=[]
   auto.strideSide=strideSide
   if(!complete(detected)&&!fallback&&gait.surface==='Overground'){
    fallback=true;progress.textContent='Checking for missed contacts with the second pose model…';continue
@@ -5375,19 +5770,21 @@ async function analyzeGaitAutomatically(){
   auto.protocol=[activity,gait.surface]
   const reconciled=auto.reconciled?recoverProximal(reconcileWalkingSides(samples,detected,fallback),samples,sampleTimes):null
   for(const side of gaitSides){
-   const track=gaitPositions((reconciled||samples).map(row=>row[side]),sampleTimes,activity==='Running')
+   const positions=(reconciled||samples).map(row=>row[side]?.slice()||Array(6).fill(null))
+   if(!fallback&&auto.alternating)checkFootSupport(positions,side,detected,frames,sampleTimes)
+   const track=gaitPositions(positions,sampleTimes,activity==='Running')
    tracks[side]=track
    const points=track.smooth
    const direction=chosenDirection||Math.sign(poseMedian(points.flatMap(p=>p?.[4]&&p[5]?[p[5][0]-p[4][0]]:[])))
-   auto.sides[side]=points.map((p,k)=>({observed:track.observed[k],angles:p&&direction?sagittalPose(p,direction):[null,null,null],heel:fallback?null:p?.[4]||null}))
+   auto.sides[side]=points.map((p,k)=>({points:p,observed:track.observed[k],angles:p&&direction?sagittalPose(p,direction):[null,null,null],heel:fallback?null:p?.[4]||null}))
   }
-  if(auto.reconciled||strideSide&&detected.length===3)detected.push(...walkingOffs(detected,tracks,sampleTimes,frames,chosenDirection,fallback))
+  if(auto.reconciled||strideSide&&detected.length===3)detected.push(...walkingOffs(detected,tracks,sampleTimes,frames,chosenDirection,fallback,activity==='Running'))
   gait.events=[...gait.events.filter(e=>!within(e)),...detected].sort((x,y)=>x.frame-y.frame)
   gait.manualOnly=false
   gait.auto=auto
   break
   }
-  syncGaitControls()
+  syncGaitControls();paint()
   dialog.close()
   generateGaitReport()
   $('gaitMessage').textContent=complete(detected)?'Click an event in the report to check the frame. Confirm the sides and mark missing events.':'No full cycle detected. For a clip bounded by two contacts of the same foot, select One left stride or One right stride and analyze again.'
@@ -5404,10 +5801,14 @@ async function analyzeGaitAutomatically(){
   automaticGaitJob=null
  }
 }
-let previousPoseStamp=0
+
 function automaticPelvis(frame){
  const data=gait.auto
  if(!data||frame<data.start||frame>data.end||!Array.isArray(data.pelvis))return null
+ if(data.landmarks){
+  const l=editedPose(data,'Left',frame)?.[1],r=editedPose(data,'Right',frame)?.[1]
+  if(l&&r)return l.map((x,k)=>(x+r[k])/2)
+ }
  const index=(frame-data.start)/data.step,left=data.pelvis[Math.floor(index)],right=data.pelvis[Math.ceil(index)]
  if(!left||!right||![...left,...right].every(Number.isFinite))return null
  return left.map((value,i)=>value+(right[i]-value)*(index%1))
@@ -5415,6 +5816,10 @@ function automaticPelvis(frame){
 function automaticSample(side,frame){
  const data=gait.auto
  if(!data||frame<data.start||frame>data.end)return null
+ if(data.landmarks){
+  const points=editedPose(data,side,frame)
+  if(points)return {angles:sagittalPose(points,data.direction||1),heel:points[4],ankle:points[3]}
+ }
  const offset=(frame-data.start)/data.step
  const left=data.sides[side][Math.floor(offset)],right=data.sides[side][Math.ceil(offset)]
  if(!left||!right)return null
@@ -5430,6 +5835,8 @@ $('gaitSwapSides').onclick=()=>{
    gait.strideSide=gait.auto.strideSide;$('strideMode').value=gait.strideSide
   }
   const {Left,Right}=gait.auto.sides;gait.auto.sides={Left:Right,Right:Left}
+  for(const e of gait.auto.edits||[])e.side=e.side==='Right'?'Left':'Right'
+  poseUndo=[];syncPoseTools();paint()
  }
  renderGaitEvents()
  gaitReport.hidden=true
@@ -5952,7 +6359,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.39',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.42',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=local?'https://hsyanglab.github.io/motionlab2d/':new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
