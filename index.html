@@ -144,7 +144,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.45</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.47</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -163,7 +163,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.45 · by HS Yang</p>
+<p>Version 0.47 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -340,6 +340,7 @@ aside .fold :is(small,p) strong{font-size:inherit!important}
 <small id=calState role=status></small>
 <small>With one frame, adjust at least one point or set standing zero to see a change. Multiple frames use typical segment lengths and give uncertain points more adjustment. Standing zero uses the selected standing frame. Reset keeps your edits.</small>
 </details>
+<div id=soleReview hidden><nav><label><input type=checkbox id=showTip>Show original shoe points</label><button id=soleCsv>Foot data CSV</button></nav><small id=soleInfo></small></div>
 <small id=confidenceKey hidden>Yellow rings mark uncertain, gap-filled or adjusted points. White centers mark edits.</small>
 <style>
 #poseCal{border-top:1px solid #ccdfe7;margin-top:6px;padding-top:5px;width:100%}
@@ -430,7 +431,8 @@ aside .fold :is(small,p) strong{font-size:inherit!important}
 <small id="angleHint" hidden>Assign a Section 4 angle to the corresponding joint and side. It replaces the automatic angle for each qualifying stride. The report updates as you edit.</small>
 <label>Stride selection <select id=strideMode><option value="">Find contacts automatically</option><option value="Left">One left stride</option><option value="Right">One right stride</option></select></label>
 <small id=strideHelp>For a single stride, choose the foot that makes initial contact at both the first and last frames.</small>
-<strong id=analyzeHeading>2. Analyze</strong><button class=primary id=gaitAuto>Analyze automatically</button>
+<strong id=analyzeHeading>2. Analyze</strong><div id=footSetup><label>Foot model<select id=footModel><option value=segment>Single segment · heel to forefoot</option><option value=legacy>Original · heel to toe</option></select></label>
+<small id=footExplain></small></div><button class=primary id=gaitAuto>Analyze automatically</button>
 <small id=oldPose hidden>Run automatic analysis again to add editable landmarks to this older project.</small>
 <small id="poseInstructions">Review events below the video. Choose Edit pose to adjust landmarks. The report updates as you work.</small>
 <p id="captureGuide"></p>
@@ -3070,7 +3072,7 @@ $('lens').onclick=e=>{
  if(x>=0&&x<W&&y>=0&&y<H){paths[idx()][i]=[x,y];markerChanged();paint();note('Center refined. Track to update later frames.')}
 }
 
-function reset(){stop();poseCache=null;reportOwner=null;clearTimeout(reportTimer);gait=newGait();gaitReport.hidden=true;gaitReport.replaceChildren();$('gaitMessage').textContent='';$('poseFacingRow').hidden=true;$('poseFacing').value='';syncGaitControls();showStyle();marks=[];$('kind').value='joint';kindUI();lineColors={};guides=[];$('graphSource').replaceChildren();$('graphSource').dataset.signature='';locks=[];angles=[];pins=[];$('angleList').replaceChildren(new Option('No angles yet'));$('trails').checked=true;mode=0;paths=[{}];names=['Marker 1'];manual={};angleIds=null;menus(0);note('Click a marker at the start frame.');go(a)}
+function reset(){stop();poseCache=null;reportOwner=null;clearTimeout(reportTimer);gait=newGait();$('footModel').value='segment';gaitReport.hidden=true;gaitReport.replaceChildren();$('gaitMessage').textContent='';$('poseFacingRow').hidden=true;$('poseFacing').value='';syncGaitControls();showStyle();marks=[];$('kind').value='joint';kindUI();lineColors={};guides=[];$('graphSource').replaceChildren();$('graphSource').dataset.signature='';locks=[];angles=[];pins=[];$('angleList').replaceChildren(new Option('No angles yet'));$('trails').checked=true;mode=0;paths=[{}];names=['Marker 1'];manual={};angleIds=null;menus(0);note('Click a marker at the start frame.');go(a)}
 function init(w,h,count,title){stop();resetVideoZoom();$('another').hidden=false;$('welcome').hidden=true;document.querySelector('main').hidden=false;if(narrow.matches)requestAnimationFrame(()=>switchTool(2));$('showScale').checked=true;W=raw.width=$('view').width=w;H=raw.height=$('view').height=h;n=count;a=0;b=n-1;cal=line=ghost=null;$('seek').max=b;$('nameplate').textContent=source=title;$('flip').checked=false;reset()}
 let times=[],line=null,ghost=null,gesture=null,avoid=false,angleSeries=null
 function frameAt(t){
@@ -4152,15 +4154,46 @@ function poseReadings(d,s,p){
  return a.map((v,j)=>Number.isFinite(v)&&Number.isFinite(zero[j])?v-zero[j]:null)
 }
 
+function shoeDescription(){
+ $('footExplain').textContent=$('footModel').value==='segment'?'Estimates foot angle from the heel to the ball of the foot. Keep the sole visible. Weak image matches leave gaps.':'Uses the original pose estimate from heel to shoe tip.'
+}
+$('footModel').onchange=()=>{shoeDescription();$('gaitMessage').textContent='Run Analyze automatically to apply this choice.'}
+function syncShoeModel(show,d){
+ const active=d?.footModel==='segment'
+ jointKeys[5]=active?'Forefoot':'Toe'
+ $('posePick').querySelector('[value="5"]').textContent=jointKeys[5]
+ $('soleReview').hidden=!show||!active
+ if(!show||!active)return
+ const info=gaitSides.map(s=>{
+  const rows=d.sides[s].filter(r=>r.shoe?.[0]&&r.shoe?.[1])
+  return s+' '+rows.filter(r=>r.points[5]).length+'/'+rows.length
+ })
+ $('soleInfo').textContent='Heel to forefoot · '+info.join(' · ')+' frames with a segment where shoe points were available. Short gaps may be interpolated. Hollow circles show the original heel and shoe tip.'
+}
+$('showTip').onchange=()=>paint()
+$('soleCsv').onclick=()=>{
+ const d=gait.auto;if(!d||d.footModel!=='segment')return
+ const csv=['Frame,Time_s,Side,OriginalHeelX_px,OriginalHeelY_px,ShoeTipX_px,ShoeTipY_px,HeelX_px,HeelY_px,ForefootX_px,ForefootY_px,PoseAnkle_deg,SegmentSource']
+ for(let k=0;k<d.total;k++)for(const s of gaitSides){
+  const f=d.start+k*d.step;if(f<a||f>b)continue
+  const row=d.sides[s][k],p=editedPose(d,s,f)
+  if(!p)continue
+  const fixed=x=>Number.isFinite(x)?x.toFixed(4):''
+  const coords=[row.shoe?.[0],row.shoe?.[1],p[4],p[5]].flatMap(v=>[fixed(v?.[0]),fixed(v?.[1])])
+  csv.push([f+1,elapsed(f).toFixed(6),s,...coords,fixed(poseReadings(d,s,p)[2]),row.segmentGap?'Interpolated':row.points[5]?'Image':'Missing'].join(','))
+ }
+ download(new Blob([csv.join('\n')],{type:'text/csv'}),'MotionLab-foot-segment.csv')
+}
+
 function syncPoseTools(){
  const d=gait.auto
  if(poseOwner!==d){
   $('poseCal').open=false;$('calType').value='motion';$('standZero').checked=false
-  poseOwner=d;poseUndo=[];poseEditing=false;poseDrag=null
+  poseOwner=d;poseUndo=[];poseEditing=false;poseDrag=null;$('showTip').checked=false
   $('poseVisible').checked=true;$('poseSideView').value='Both';$('posePick').value=''
  }
  const show=!!d?.landmarks&&gait.plane==='Sagittal'&&(!d.protocol||d.protocol.join('/')===[gait.activity,gait.surface].join('/'))
- $('poseBar').hidden=!show;showCalibration()
+ $('poseBar').hidden=!show;showCalibration();syncShoeModel(show,d)
  $('oldPose').hidden=!d||d.landmarks||gait.plane!=='Sagittal'
  if(!show||!$('poseVisible').checked){poseEditing=false;poseDrag=null}
  $('poseTools').hidden=!poseEditing
@@ -4215,6 +4248,12 @@ function drawPose(){
   const pts=editedPose(gait.auto,side,i,true)
   if(!pts)continue
   const color=side==='Left'?'#52bfff':'#ffad49'
+  if(gait.auto.footModel==='segment'&&$('showTip').checked&&!exporting){
+   const shoe=gait.auto.sides[side][Math.round((i-gait.auto.start)/gait.auto.step)]?.shoe
+   for(const q of shoe||[])if(q){
+    c.save();c.beginPath();c.arc(...q,size*1.25,0,2*Math.PI);c.lineWidth=size*.46;c.strokeStyle='#173449';c.stroke();c.lineWidth=size*.23;c.strokeStyle='white';c.stroke();c.restore()
+   }
+  }
   c.beginPath()
   for(const [u,v] of [[0,1],[1,2],[2,3],[3,4],[4,5],[3,5]]){
    if(!pts[u]||!pts[v])continue
@@ -4302,6 +4341,220 @@ for(const name of ['pointercancel','lostpointercapture'])$('view').addEventListe
  if(poseDrag?.id===e.pointerId){poseDrag=null;paint()}
 },true)
 // Only three small luminance frames are retained. No frame history in saved projects.
+const shoeImages=new WeakMap()
+const footSegment=(()=>{
+// Input: two 8-bit gray crops in source pixels, V0.45 pose landmarks.
+// Do not use estimates of gait timing or reference dots to compute image motion.
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const plus=(a,b,w=1)=>[a[0]+w*b[0],a[1]+w*b[1]]
+const sub=(a,b)=>plus(a,b,-1)
+const rot=(a,t)=>[Math.cos(t)*a[0]-Math.sin(t)*a[1],Math.sin(t)*a[0]+Math.cos(t)*a[1]]
+const angle=p=>Math.atan2(p[5][1]-p[4][1],p[5][0]-p[4][0])
+const wrap=t=>Math.atan2(Math.sin(t),Math.cos(t))
+const med=a=>a.sort((a,b)=>a-b)[a.length>>1]
+function match(a,b,p,q,r){
+ const x=Math.round(p[0]-a.x),y=Math.round(p[1]-a.y),X=Math.round(q[0]-b.x),Y=Math.round(q[1]-b.y)
+ if(x<4||x>=a.w-4||y<4||y>=a.h-4)return
+ let sum=0,sq=0
+ for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+  const v=a.data[(y+i)*a.w+x+j];sum+=v;sq+=v*v
+ }
+ if(sq-sum*sum/81<81*110)return
+ let best=81*23,dx,dy
+ function cost(u,v,limit){
+  if(u<4||v<4||u>=b.w-4||v>=b.h-4)return 1e6
+  let s=0
+  for(let i=-4;i<=4;i++){
+   const ia=(y+i)*a.w+x,ib=(v+i)*b.w+u
+   for(let j=-4;j<=4;j++)s+=Math.abs(a.data[ia+j]-b.data[ib+j])
+   if(s>limit)return s
+  }
+  return s
+ }
+ for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
+  const v=cost(X+j,Y+i,best)+.8*(i*i+j*j)
+  if(v<best){best=v;dx=X+j;dy=Y+i}
+ }
+ if(dx==null)return
+ const c=cost(dx,dy,1e8)
+ function shift(l,r){return Math.max(-.5,Math.min(.5,(l-r)/(2*Math.max(1,l+r-2*c))))}
+ return [dx+b.x+shift(cost(dx-1,dy,1e8),cost(dx+1,dy,1e8)),dy+b.y+shift(cost(dx,dy-1,1e8),cost(dx,dy+1,1e8))]
+}
+function motion(a,b,p,q){
+ if(!p?.[4]||!p[5]||!q?.[4]||!q[5])return
+ const L=dist(p[4],p[5]),axis=sub(p[5],p[4]),up=[axis[1],-axis[0]].map(x=>x*Math.sign(axis[0]||1))
+ if(L<22||L>160||dist(p[4],q[4])>.7*L)return
+ const pairs=[]
+ for(const u of [0,.115,.23,.345,.46,.575,.69])for(const v of [-.10,.015,.14,.26]){
+  const x=plus(plus(p[4],axis,u),up,v).map(Math.round)
+  const guess=plus(q[4],rot(sub(x,p[4]),angle(q)-angle(p)))
+  const y=match(a,b,x,guess,Math.min(9,Math.ceil(.14*L)))
+  if(!y)continue
+  const rev=match(b,a,y,x,3)
+  if(rev&&dist(rev,x)<1.2)pairs.push({x,y})
+ }
+ if(pairs.length<5)return
+ let best=[],err=Infinity
+ for(let i=0;i<pairs.length;i++)for(let j=0;j<i;j++){
+  const A=pairs[i],B=pairs[j],d=sub(A.x,B.x),e=sub(A.y,B.y)
+  if(Math.hypot(...d)<.32*L||Math.abs(Math.hypot(...d)-Math.hypot(...e))>2)continue
+  const t=wrap(Math.atan2(e[1],e[0])-Math.atan2(d[1],d[0]))
+  if(Math.abs(t)>.36)continue
+  let fit=[],res=0
+  for(const z of pairs){const r=dist(plus(A.y,rot(sub(z.x,A.x),t)),z.y);if(r<1.5){fit.push(z);res+=r}}
+  if(fit.length>best.length||fit.length===best.length&&res<err){best=fit;err=res}
+ }
+ if(best.length<5||best.length<.50*pairs.length)return
+ const center=k=>[0,1].map(d=>best.reduce((s,m)=>s+m[k][d],0)/best.length)
+ const x=center('x'),y=center('y')
+ let dot=0,cross=0
+ for(const f of best){const u=sub(f.x,x),v=sub(f.y,y);dot+=u[0]*v[0]+u[1]*v[1];cross+=u[0]*v[1]-u[1]*v[0]}
+ if(dot<best.length*(.14*L)**2)return
+ return {x,y,t:Math.atan2(cross,dot),inliers:best.length}
+}
+// Find a straight contrast boundary under the rear and middle of the shoe.
+// The model's foot index provides search direction only. Stop before the toe box.
+function sole(im,p,dir){
+ if(!im||!p[4]||!p[5])return
+ const L=dist(p[4],p[5]),t=angle(p),unit=[Math.cos(t),Math.sin(t)],down=[-unit[1]*dir,unit[0]*dir]
+ if(L<22||L>160)return
+ const val=a=>{const x=Math.round(a[0])-im.x,y=Math.round(a[1])-im.y;return x<0||x>=im.w||y<0||y>=im.h?NaN:im.data[y*im.w+x]}
+ const edge=[]
+ for(let i=0;i<16;i++){
+  const u=(.04+i*.041)*L,base=plus(p[4],unit,u)
+  let best=0,point
+  for(let j=Math.round(-L*.075);j<=.39*L;j++){
+   const q=plus(base,down,j)
+   const g=val(plus(q,down,-1.7))+val(plus(q,down,-.6))-val(plus(q,down,1.7))-val(plus(q,down,.6))
+   const score=Math.abs(g)-Math.abs(j-L*.16)*2
+   if(score>best&&Math.abs(g)>65){point={u,j,sign:Math.sign(g)};best=score}
+  }
+  if(point)edge.push(point)
+ }
+ let win=[],high=-1
+ for(const a of edge)for(const b of edge){
+  if(b.u-a.u<.33*L||a.sign!==b.sign)continue
+  const slope=(b.j-a.j)/(b.u-a.u)
+  if(Math.abs(slope)>.48)continue
+  const good=edge.filter(z=>z.sign===a.sign&&Math.abs(z.j-a.j-slope*(z.u-a.u))<Math.max(1.4,.023*L))
+  const score=good.length-Math.abs(slope)*2
+  if(score>high){high=score;win=good}
+ }
+ if(win.length<9||win.at(-1).u-win[0].u<.4*L)return
+ const mean=k=>win.reduce((s,z)=>s+z[k],0)/win.length
+ const x=mean('u'),y=mean('j'),slope=win.reduce((s,z)=>s+(z.u-x)*(z.j-y),0)/win.reduce((s,z)=>s+(z.u-x)**2,0)
+ return {theta:t+dir*Math.atan(slope),n:win.length}
+}
+function fit(rows,frames,dir,fps,times){
+ const links=rows.map((p,k)=>k&&(!times||times[k]>times[k-1]&&times[k]-times[k-1]<1.8/fps)&&frames[k-1]&&frames[k]?motion(frames[k-1],frames[k],rows[k-1],p):null)
+ const axes=rows.map((p,k)=>sole(frames[k],p,dir))
+ const out=rows.map(p=>p.slice()),lengths=rows.filter(p=>p[4]&&p[5]).map(p=>dist(p[4],p[5]))
+ const L=med(lengths),used=[]
+ for(let k=0;k<rows.length;k++){
+  const p=rows[k];if(!p[4]||!p[5]||!L)continue
+  const pred=[],angles=[]
+  function contribute(j,chain){
+   let heel=rows[j][4],theta=axes[j]?.theta
+   for(const f of chain){
+    if(j>k){heel=plus(f.x,rot(sub(heel,f.y),-f.t));theta-=f.t}
+    else{heel=plus(f.y,rot(sub(heel,f.x),f.t));theta+=f.t}
+   }
+   if(dist(heel,p[4])>.36*L)return
+   pred.push(heel)
+   if(Number.isFinite(theta)&&Math.abs(wrap(theta-angle(p)))<.55)angles.push(wrap(theta-angle(p)))
+  }
+  contribute(k,[])
+  for(const s of [-1,1]){
+   const chain=[]
+   for(let j=k+s;j>=0&&j<rows.length&&Math.abs(j-k)<=Math.min(25,fps*.23);j+=s){
+    const m=links[s===1?j:j+1];if(!m)break
+    chain.unshift(m);contribute(j,chain)
+   }
+  }
+  if(angles.length<3||pred.length<5)continue
+  const delta=med(angles),spread=med(angles.map(a=>Math.abs(a-delta)))
+  if(spread>.14)continue
+  const theta=angle(p)+delta
+  const heel=[0,1].map(d=>med(pred.map(r=>r[d])))
+  out[k][4]=plus(p[4],sub(heel,p[4]),.95)
+  out[k][5]=plus(out[k][4],[Math.cos(theta),Math.sin(theta)],.68*L)
+  used[k]=true
+ }
+ // Bridge at most 60 ms of missing orientation. Retain the moving pose
+ // heel and interpolate its correction, never a stationary foot position.
+ const time=k=>times?times[k]:k/fps
+ for(let k=1;k<rows.length-1;k++){
+  if(used[k]||!used[k-1])continue
+  let r=k
+  while(r<rows.length&&!used[r]&&rows[r][4]&&rows[r][5])r++
+  if(!used[r]||time(r)-time(k)>.06001||time(r)-time(k-1)>.11)continue
+  const l=k-1,delta=wrap(angle(out[r])-angle(out[l]))
+  if(Math.abs(delta)>.65||dist(rows[l][4],rows[r][4])>2.2*L)continue
+  for(let i=k;i<r;i++){
+   const u=(time(i)-time(l))/(time(r)-time(l)),theta=angle(out[l])+u*delta
+   const heel=plus(plus(rows[i][4],sub(out[l][4],rows[l][4]),1-u),sub(out[r][4],rows[r][4]),u)
+   out[i][4]=heel;out[i][5]=plus(heel,[Math.cos(theta),Math.sin(theta)],.68*L);used[i]='gap'
+  }
+ }
+ // Centered temporal averaging of segment direction, limited to contiguous observations.
+ const theta=out.map((p,k)=>used[k]?angle(p):null)
+ for(let k=0;k<rows.length;k++)if(used[k]){
+  let sum=0,weight=1
+  for(const s of [-1,1])for(let j=k+s;used[j]&&Math.abs(time(j)-time(k))<.065;j+=s){
+   const w=Math.exp(-.5*((time(j)-time(k))/.022)**2)
+   sum+=w*wrap(theta[j]-theta[k]);weight+=w
+  }
+  const a=theta[k]+sum/weight
+  out[k][5]=plus(out[k][4],[Math.cos(a),Math.sin(a)],.68*L)
+ }
+ return {out,links,axes,used,rows}
+}
+// Keep small grayscale shoe regions in RAM during the existing pose decode.
+// Limit total raw grayscale storage to 32 MiB. Never serialize image patches.
+function shoeCapture(width,height,count){
+ const scale=Math.min(1,960/Math.max(width,height),Math.sqrt(33554432/(Math.max(1,count)*width*height*.24)))
+ const w=Math.floor(width*scale),h=Math.floor(height*scale)
+ const cn=document.createElement('canvas');cn.width=w;cn.height=h
+ const ctx=cn.getContext('2d',{willReadFrequently:true})
+ let previous=null,total=0,failed=false
+ function capture(video,row){
+  if(failed)return
+  try{
+   const pts=gaitSides.flatMap(s=>row[s].slice(3).filter(Boolean))
+   let box=previous
+   if(pts.length){
+    const X=pts.map(p=>p[0]*scale),Y=pts.map(p=>p[1]*scale)
+    const lens=gaitSides.flatMap(s=>row[s][4]&&row[s][5]?[dist(row[s][4],row[s][5])*scale]:[])
+    const pad=Math.ceil(Math.max(30,Math.min(w*.15,(med(lens)||w*.07)*.85)))
+    box=[Math.max(0,Math.floor(Math.min(...X))-pad),Math.max(0,Math.floor(Math.min(...Y))-pad),Math.min(w,Math.ceil(Math.max(...X))+pad),Math.min(h,Math.ceil(Math.max(...Y))+pad)]
+    previous=box
+   }
+   if(!box)return
+   const [x,y,r,b]=box,W=r-x,H=b-y
+   if(W<=0||H<=0||total+W*H>33554432)return
+   ctx.drawImage(video,x/scale,y/scale,W/scale,H/scale,0,0,W,H)
+   const src=ctx.getImageData(0,0,W,H).data,data=new Uint8Array(W*H)
+   for(let j=0;j<data.length;j++)data[j]=(src[j*4]*77+src[j*4+1]*150+src[j*4+2]*29)>>8
+   total+=data.length
+   shoeImages.set(row,{x,y,w:W,h:H,data,scale})
+  }catch(error){failed=true;console.warn('Shoe regions unavailable',error)}
+ }
+ return capture
+}
+function solve(rows,samples,dir,t){
+ const images=samples.map(r=>shoeImages.get(r)),scale=images.find(Boolean)?.scale||1
+ const input=rows.map(row=>row.map(p=>p&&p.map(x=>x*scale)))
+ const dt=med(t.slice(1).map((v,k)=>v-t[k]).filter(x=>x>0))||1/30
+ const fitResult=fit(input,images,dir,1/dt,t)
+ return rows.map((row,k)=>{
+  if(!fitResult.used[k])return null
+  const pts=fitResult.out[k].slice(4).map(q=>q.map(x=>x/scale))
+  return pts.every(p=>p[0]>=0&&p[0]<W&&p[1]>=0&&p[1]<H)?{pts,gap:fitResult.used[k]==='gap'}:null
+ })
+}
+return {shoeCapture,solve}
+})()
+
 function poseRefiner(w,h){
  const canvas=document.createElement('canvas'),scale=Math.min(1,480/Math.max(w,h))
  const width=canvas.width=Math.round(w*scale),height=canvas.height=Math.round(h*scale)
@@ -4525,6 +4778,7 @@ function syncGaitControls(){
  $('gaitPlane').value=gait.plane
  const front=gait.plane==='Frontal',belt=gait.surface==='Treadmill'
  const action=gait.activity.toLowerCase()
+ $('footSetup').hidden=front;shoeDescription()
  $('reportHeading').textContent=front?'3. Report':'4. Report'
  $('analyzeHeading').hidden=$('gaitAuto').hidden=$('poseInstructions').hidden=front
  $('poseFacingRow').hidden=front||!belt
@@ -4708,7 +4962,8 @@ function suggestFootEvent(e){
  const radius=Math.max(2,Math.round(.10*(num('hz')||videoFPS))),obs=[]
  const atFrame=f=>{
   const q=editedPose(d,e.side,f),h=automaticPelvis(f)||q?.[1]
-  return q?.[j]&&h?(q[j][0]-h[0])*d.direction*(toe?-1:1):null
+  const endpoint=toe&&d.footModel==='segment'?d.sides[e.side][Math.round((f-d.start)/d.step)]?.shoe?.[1]:q?.[j]
+  return endpoint&&h?(endpoint[0]-h[0])*d.direction*(toe?-1:1):null
  }
  for(let f=Math.max(a+1,e.frame-radius);f<=Math.min(b-1,e.frame+radius);f++){
   const [x,y,z]=[f-1,f,f+1].map(atFrame)
@@ -5262,6 +5517,7 @@ function renderGaitReport(result,events){
   body.append(quality)
   const method=document.createElement('p');method.className='gaitFoot'
   method.textContent=(gait.auto.refinable?(gait.auto.refineOff?'Original filtered pose. ':'Pose refinement on. '):'')+'Automatic hip angles use the trunk and thigh. Negative knee angles indicate hyperextension.'
+  if(gait.auto.footModel==='segment')method.textContent+=' Foot angle uses an estimated heel-to-forefoot segment. Toe-off detection uses the original shoe point.'
   if(!gait.manualOnly)body.append(method)
   if(calibrationText(gait.auto)){
    const line=document.createElement('p');line.className='gaitFoot';line.textContent=(gait.auto.calOff?'Pose calibration paused · ':'Pose calibration · ')+calibrationText(gait.auto)+'. Assigned Section 4 angles retain their own conventions.';body.append(line)
@@ -5567,6 +5823,9 @@ function restoreGait(saved){
    }
   }
   auto.clock??=captureClock()
+  if(auto.footModel==='segment')$('footModel').value='segment'
+  else $('footModel').value='legacy'
+  for(const side of gaitSides)for(const r of auto.sides[side])if(!Array.isArray(r.shoe)||r.shoe.length!==2||!r.shoe.every(p=>p===null||validPoint(p)))delete r.shoe
   gait.auto=auto
  }
  for(const key of ['signals','feet']){
@@ -6440,6 +6699,11 @@ async function analyzeGaitAutomatically(){
  const previous=gait.events.filter(within)
  const complete=list=>gaitSides.some(side=>list.filter(e=>e.side===side&&e.type==='Initial contact').length>=2)
  const retained=sameSetup(gait.auto)?gait.auto:null
+ const useSegment=$('footModel').value==='segment'
+ if(retained&&useSegment!==(retained.footModel==='segment')&&(retained.edits?.some(e=>e.j===5)||calibrationText(retained))){
+  $('gaitMessage').textContent='This project has foot edits or calibration. Keep the current model to retain them, or open the original video for a separate comparison.'
+  return
+ }
  if(gait.auto&&!retained&&!confirm('Changing the activity or surface starts a new analysis and clears the previous automatic pose, edits and events. Continue?'))return
  if(!poseCache||poseCache.file!==clip||poseCache.width!==W||poseCache.height!==H)poseCache={file:clip,width:W,height:H}
  stop()
@@ -6468,21 +6732,22 @@ async function analyzeGaitAutomatically(){
   let detected
   for(;;){
   samples.length=0
-  const refine=poseRefiner(width,height)
+  const refine=poseRefiner(width,height),collectShoe=useSegment?footSegment.shoeCapture(width,height,Math.ceil((to-from+1)/step)):null
   const startModel=async()=>{
    if(fallback){progress.textContent='Loading the CPU pose model…';return fallbackPoseModel()}
    try{return await poseModel()}
    catch(error){console.warn(error);fallback=true;return startModel()}
   }
   const reuse=cachedRows(fallback,from,to,step)
-  let model=reuse?null:await startModel()
+  const reuseModel=reuse&&(!useSegment||fallback||poseCache.full?.hasShoes)
+  let model=reuseModel?null:await startModel()
   const facing=Number($('poseFacing').value)
   if(fallback&&gait.surface==='Treadmill'&&!facing){
    $('poseFacingRow').hidden=false
    throw Error('Choose the direction the person faces, then run treadmill analysis again.')
   }
   await new Promise(resolve=>setTimeout(resolve,0))
-  if(reuse){samples.push(...reuse);progress.textContent='Updating from saved detections…'}
+  if(reuseModel){samples.push(...reuse);progress.textContent='Updating from saved detections…'}
   else for(let frame=from;frame<=to;frame+=step){
    if(signal.aborted)throw new DOMException('Cancelled','AbortError')
    const target=Math.min(duration-.00001,at(frame)+.25*(at(frame+1)-at(frame)))
@@ -6505,16 +6770,16 @@ async function analyzeGaitAutomatically(){
      samples.length=0;frame=from-step
     }
    }
-   if(samples.length)refine(scratch,samples.at(-1))
+   if(samples.length){if(!fallback&&collectShoe)collectShoe(scratch,samples.at(-1));refine(scratch,samples.at(-1))}
    if(samples.length%4===1){
     progress.textContent='Tracking frame '+(frame-from+1)+' of '+(to-from+1)+'…'
     await new Promise(resolve=>setTimeout(resolve,0))
    }
   }
   if(signal.aborted||clip!==file)return
-  if(!reuse){
+  if(!reuseModel){
    if(!fallback)assessVisibility(samples)
-   poseCache[fallback?'cpu':'full']={from,to,step,rows:samples.slice()}
+   poseCache[fallback?'cpu':'full']={from,to,step,rows:samples.slice(),hasShoes:!!collectShoe&&!fallback}
   }
   const contextRows=samples.slice()
   samples.splice(0,(start-from)/step);while(samples.length&&samples.at(-1).frame>end)samples.pop()
@@ -6534,7 +6799,7 @@ async function analyzeGaitAutomatically(){
   auto.swapped=!!retained?.swapped
   if(auto.swapped&&!strideSide)for(const e of detected)e.side=e.side==='Left'?'Right':'Left'
   auto.refineOff=!!retained?.refineOff;auto.calOff=!!retained?.calOff
-  auto.reused=!!reuse
+  auto.reused=!!reuseModel
   auto.landmarks=true;auto.direction=chosenDirection;auto.edits=[]
   auto.strideSide=strideSide
   if(!complete(detected)&&!fallback&&gait.surface==='Overground'){
@@ -6561,6 +6826,21 @@ async function analyzeGaitAutomatically(){
    const refinements=refineSegments(track,side,detected,frames,sampleTimes,auto.alternating)
    const direction=chosenDirection||Math.sign(poseMedian(points.flatMap(p=>p?.[4]&&p[5]?[p[5][0]-p[4][0]]:[])))
    auto.sides[side]=points.map((p,k)=>({points:p,original:refinements[k]?.original,flags:refinements[k]?.flags,quality:track.quality[k],observed:track.observed[k],angles:p&&direction?sagittalPose(p,direction):[null,null,null],heel:fallback?null:p?.[4]||null}))
+  }
+  if(useSegment&&!fallback&&chosenDirection){
+   auto.footModel='segment'
+   for(const side of gaitSides){
+    const rows=auto.sides[side],results=footSegment.solve(rows.map(r=>r.points),samples,chosenDirection,sampleTimes)
+    for(const [k,row] of rows.entries()){
+     row.shoe=row.points.slice(4)
+     const foot=results[k]?.pts||[row.points[4],null]
+     row.points=[...row.points.slice(0,4),...foot]
+     if(row.original)row.original=[...row.original.slice(0,4),...foot]
+     row.heel=foot[0];row.angles=sagittalPose(row.points,chosenDirection)
+     if(results[k]?.gap)row.segmentGap=true
+     if(!results[k]||row.segmentGap){row.observed[2]=false;row.quality[5]=0}
+    }
+   }
   }
   auto.review=bilateralReview(auto,sampleTimes)
   if(auto.reconciled||strideSide&&detected.length===3)detected.push(...walkingOffs(detected,tracks,sampleTimes,frames,chosenDirection,fallback,activity==='Running'))
@@ -7165,7 +7445,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.45',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.47',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')
