@@ -144,7 +144,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
  #toolstrip #others{width:100%}
 }
 </style>
-<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.47</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
+<header><b>Motion Lab <span style="color:#007970">2D</span></b><button type="button" id="appMenu" aria-haspopup="dialog">App &amp; updates</button><small><span>Version 0.55</span><span>by HS Yang</span></small><button id="another" hidden onclick="$('file').click()">Open file</button><input hidden type=file id=file><input hidden type=file id=openProject></header><style>
 #appMenu{display:inline-flex;align-items:center;gap:6px;color:#00665e;background:#edf9f6;border:1px solid #afdcd3;border-radius:10px;padding:7px 10px;font-size:13px}
 #appMenu:hover,#appMenu[data-new]{background:#d5f4ec;color:#00564e}
 #appPanel{width:min(92vw,440px);box-sizing:border-box;padding:22px;color:#153144;border:0;border-radius:18px;max-height:88dvh;overflow:auto}
@@ -163,7 +163,7 @@ aside{padding:6px max(10px,env(safe-area-inset-right)) 10px 10px}
 </style>
 <dialog id="appPanel" aria-labelledby="appTitle">
 <button id="closeApp">Done</button><h2 id="appTitle">Motion Lab 2D</h2>
-<p>Version 0.47 · by HS Yang</p>
+<p>Version 0.55 · by HS Yang</p>
 <button id="checkRelease" class="primary">Check for updates</button>
 <label><input id="weeklyRelease" type="checkbox" checked>Check weekly when I open the app</label>
 <p role="status" id="releaseStatus"></p>
@@ -326,9 +326,11 @@ aside .fold :is(small,p) strong{font-size:inherit!important}
 <div id=poseBar hidden>
 <nav><label><input type=checkbox id=poseVisible checked>Pose</label>
 <select id=poseSideView aria-label="Visible pose side"><option value=Both>Both sides</option><option>Left</option><option>Right</option></select>
+<label><input type=checkbox id=fitGhost>Compare pose</label><label>Pose fit <select id=fitMode><option value=original>Original · 0.47</option><option value=linked>Frame by frame</option><option value=trial>Whole trial</option><option value=support>Walking support</option></select></label>
+<label id=rigidOption><input type=checkbox id=rigidFoot>Rigid foot</label>
 <label id=refineOption hidden><input id=refinePose type=checkbox checked>Refine pose</label><button id=editPose class=primary>Edit pose</button><button id=poseReport>View report</button>
 <small><b style="color:#076aaf">● Left</b> &nbsp; <b style="color:#a64d00">● Right</b></small><small id=poseTally></small></nav>
-<div id=poseTools hidden><nav>
+<small id=fitHelp style="display:block;margin:5px 0"></small><div id=poseTools hidden><nav>
 <select id=posePick aria-label="Landmark to correct"><option value="">Drag any dot</option><option value=0>Shoulder</option><option value=1>Hip</option><option value=2>Knee</option><option value=3>Ankle</option><option value=4>Heel</option><option value=5>Toe</option></select>
 <label><input type=checkbox id=nearPose>Blend ±0.1 s</label><button id=undoPose>Undo</button></nav>
 <small id=blendInfo style="display:block">Blend fades your edit over 0.1 s before and after this frame. Leave off for a single frame.</small><small id=liveAngles style="display:block;font-weight:600"></small><small id=poseHint></small></div><details id=poseCal>
@@ -338,10 +340,10 @@ aside .fold :is(small,p) strong{font-size:inherit!important}
 <label id=standZeroRow hidden><input id=standZero type=checkbox>Use standing angles as zero</label>
 <button id=calApply class=primary>Add reference frame</button><button id=calCompare hidden>Show without calibration</button><button id=calReset>Reset calibration</button></nav>
 <small id=calState role=status></small>
-<small>With one frame, adjust at least one point or set standing zero to see a change. Multiple frames use typical segment lengths and give uncertain points more adjustment. Standing zero uses the selected standing frame. Reset keeps your edits.</small>
+<small>With one frame, adjust at least one point or set standing zero to see a change. Whole trial and Walking support anchor corrections at sampled reference frames. Multiple frames use typical segment lengths and give uncertain points more adjustment. Standing zero uses the selected standing frame. Reset keeps your edits.</small>
 </details>
-<div id=soleReview hidden><nav><label><input type=checkbox id=showTip>Show original shoe points</label><button id=soleCsv>Foot data CSV</button></nav><small id=soleInfo></small></div>
-<small id=confidenceKey hidden>Yellow rings mark uncertain, gap-filled or adjusted points. White centers mark edits.</small>
+<div id=soleReview hidden><nav><label id=heelEdgeOption hidden><input type=checkbox id=heelEdgeOn>Follow heel and sole</label><label><input type=checkbox id=showTip>Show original shoe points</label><button id=soleCsv>Foot data CSV</button></nav><small id=soleInfo></small></div>
+<small id=confidenceKey hidden>Yellow rings mark uncertain, gap-filled or adjusted points. White centers mark edits. A dashed foot triangle is an estimate for display only. Drag the estimated forefoot to correct it.</small>
 <style>
 #poseCal{border-top:1px solid #ccdfe7;margin-top:6px;padding-top:5px;width:100%}
 #poseCal summary{cursor:pointer;font-size:14px;font-weight:600;color:#16445e}
@@ -4158,7 +4160,11 @@ function shoeDescription(){
  $('footExplain').textContent=$('footModel').value==='segment'?'Estimates foot angle from the heel to the ball of the foot. Keep the sole visible. Weak image matches leave gaps.':'Uses the original pose estimate from heel to shoe tip.'
 }
 $('footModel').onchange=()=>{shoeDescription();$('gaitMessage').textContent='Run Analyze automatically to apply this choice.'}
+$('heelEdgeOn').onchange=()=>{if(gait.auto){gait.auto.soleOff=!$('heelEdgeOn').checked;updatePoseReport()}}
 function syncShoeModel(show,d){
+ const available=show&&d?.rigidFoot&&fitChoice(d)!=='original'&&gaitSides.some(s=>d.sides[s].some(r=>r.edge)&&d.sides[s].some(r=>!r.points[5]&&r.shoe?.[0]&&r.shoe?.[1]&&r.shoe[1][1]-r.shoe[0][1]>.40*calDistance(...r.shoe)))
+ $('heelEdgeOption').hidden=!available
+ $('heelEdgeOn').checked=!d?.soleOff
  const active=d?.footModel==='segment'
  jointKeys[5]=active?'Forefoot':'Toe'
  $('posePick').querySelector('[value="5"]').textContent=jointKeys[5]
@@ -4168,27 +4174,327 @@ function syncShoeModel(show,d){
   const rows=d.sides[s].filter(r=>r.shoe?.[0]&&r.shoe?.[1])
   return s+' '+rows.filter(r=>r.points[5]).length+'/'+rows.length
  })
- $('soleInfo').textContent='Heel to forefoot · '+info.join(' · ')+' frames with a segment where shoe points were available. Short gaps may be interpolated. Hollow circles show the original heel and shoe tip.'
+ $('soleInfo').textContent='Heel to forefoot · '+info.join(' · ')+' frames with a segment before edge fitting. '+(available?'Follow heel and sole uses shoe edges near a dropout during rotation. It updates the angle graphs. ':'')+' Short gaps may be interpolated. Hollow circles show the original heel and shoe tip.'
 }
 $('showTip').onchange=()=>paint()
 $('soleCsv').onclick=()=>{
  const d=gait.auto;if(!d||d.footModel!=='segment')return
- const csv=['Frame,Time_s,Side,OriginalHeelX_px,OriginalHeelY_px,ShoeTipX_px,ShoeTipY_px,HeelX_px,HeelY_px,ForefootX_px,ForefootY_px,PoseAnkle_deg,SegmentSource']
+ const csv=['Frame,Time_s,Side,OriginalHeelX_px,OriginalHeelY_px,ShoeTipX_px,ShoeTipY_px,HeelX_px,HeelY_px,ForefootX_px,ForefootY_px,PoseAnkle_deg,SegmentSource,PoseFit,RigidFootEnabled,SavedAnkle_deg,SavedKneeX_px,SavedKneeY_px,SavedAnkleX_px,SavedAnkleY_px,SavedHeelX_px,SavedHeelY_px,SavedForefootX_px,SavedForefootY_px,FittedKneeX_px,FittedKneeY_px,FittedAnkleX_px,FittedAnkleY_px']
  for(let k=0;k<d.total;k++)for(const s of gaitSides){
   const f=d.start+k*d.step;if(f<a||f>b)continue
   const row=d.sides[s][k],p=editedPose(d,s,f)
   if(!p)continue
   const fixed=x=>Number.isFinite(x)?x.toFixed(4):''
   const coords=[row.shoe?.[0],row.shoe?.[1],p[4],p[5]].flatMap(v=>[fixed(v?.[0]),fixed(v?.[1])])
-  csv.push([f+1,elapsed(f).toFixed(6),s,...coords,fixed(poseReadings(d,s,p)[2]),row.segmentGap?'Interpolated':row.points[5]?'Image':'Missing'].join(','))
+  csv.push([f+1,elapsed(f).toFixed(6),s,...coords,fixed(poseReadings(d,s,p)[2]),fitChoice(d)!=='original'&&fitCache.get(d)?.[s+'Edge']?.[k]?'Heel and sole':row.segmentGap?'Interpolated':row.points[5]?'Image':'Missing',fitChoice(d),d.rigidFoot===true&&fitChoice(d)!=='original',fixed(sagittalPose(row.points,d.direction||1)[2]),...[...row.points.slice(2),p[2],p[3]].flatMap(q=>[fixed(q?.[0]),fixed(q?.[1])])].join(','))
  }
  download(new Blob([csv.join('\n')],{type:'text/csv'}),'MotionLab-foot-segment.csv')
 }
 
+// Local coordinates along and perpendicular to the heel-to-forefoot line.
+// Estimate a separate template per side. Keep the measured sole direction.
+// Search for two adjoining edges of the heel and sole on the existing gray crop.
+function heelEdge(im,h,b,L,dir){
+ if(!im||!h||!b||L<20||L>165)return
+ const angle=Math.atan2(b[1]-h[1],b[0]-h[0])
+ const pixel=(x,y)=>{
+  const i=Math.round(x)-im.x,j=Math.round(y)-im.y
+  return i>=0&&i<im.w&&j>=0&&j<im.h?im.data[j*im.w+i]:NaN
+ }
+ let best
+ for(let deg=-40;deg<=44;deg+=3){
+  const a=angle+deg*Math.PI/180,u=Math.cos(a),v=Math.sin(a),nx=-v*dir,ny=u*dir
+  const contrast=(x,y,m,n)=>{
+   const val=.55*(pixel(x-1.4*m,y-1.4*n)-pixel(x+1.4*m,y+1.4*n))+.45*(pixel(x-3*m,y-3*n)-pixel(x+3*m,y+3*n))
+   return Number.isFinite(val)?Math.min(110,Math.max(-70,val)):0
+  }
+  for(const sign of [1,-1]){
+   let line=-Infinity,offset=0
+   for(let j=-.1*L;j<.54*L;j+=1){
+    let score=0
+    for(let i=0;i<13;i++){
+     const r=(i*.047-.045)*L
+     score+=sign*contrast(h[0]+u*r+nx*j,h[1]+v*r+ny*j,nx,ny)
+    }
+    score=score/13-26*Math.abs(j/L-.18)
+    if(score>line){line=score;offset=j}
+   }
+   if(line<20)continue
+   let end=-Infinity,start
+   for(let r=-.49*L;r<.12*L;r+=1){
+    let score=0
+    for(let i=0;i<7;i++){
+     const t=offset-(i*.042+.04)*L
+     score+=sign*contrast(h[0]+u*r+nx*t,h[1]+v*r+ny*t,-u,-v)
+    }
+    score=score/7-32*Math.abs(r/L+.16)
+    if(score>end){end=score;start=r}
+   }
+   const score=line+.46*end-.27*Math.abs(deg)
+   if(end>14&&score>44&&(!best||score>best.score)){
+    const x=h[0]+start*u+offset*nx,y=h[1]+start*v+offset*ny
+    best={score,a,x,y}
+   }
+  }
+ }
+ return best
+}
+// Refine continuous, turning heel tracks only. A single edge cannot establish orientation.
+function heelTrack(rows,images,t,dir,scale){
+ const src=rows.map(r=>(r.shoe||[]).map(p=>p&&[p[0]*scale,p[1]*scale]))
+ const len=src.filter(([h,b])=>h&&b).map(([h,b])=>Math.hypot(h[0]-b[0],h[1]-b[1])).sort((a,b)=>a-b)
+ const L=len[len.length>>1]
+ if(!L||!dir||len.length<7)return
+ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ const edges=src.map(([h,b],k)=>{
+  if(!h||!b||!rows[k].points[3])return
+  const r=Math.hypot(b[0]-h[0],b[1]-h[1])/L
+  if(r<.51||r>1.55)return
+  return heelEdge(images[k],h,b,L,dir)
+ })
+ const near=(a,b,dt)=>a&&b&&dt>0&&dt<.085&&Math.abs(wrap(a.a-b.a))<.18+12*dt&&Math.hypot(a.x-b.x,a.y-b.y)<L*(.14+21*dt)
+ for(let j=0;j<edges.length;){
+  let first=j++
+  if(!edges[first])continue
+  while(j<edges.length&&near(edges[j-1],edges[j],t[j]-t[j-1]))j++
+  if(j-first<5)continue
+  let peak=0
+  for(let k=first;k<j;k++)peak=Math.max(peak,Math.sin(edges[k].a))
+  if(peak<.62)continue
+  for(let k=first;k<j;k++){
+   const p=edges[k]
+   let weight=0,x=0,y=0,theta=0
+   for(let m=Math.max(first,k-5);m<Math.min(j,k+6);m++){
+    const q=edges[m],w=Math.exp(-.5*((t[m]-t[k])/.018)**2)*q.score
+    weight+=w;x+=w*q.x;y+=w*q.y;theta+=w*wrap(q.a-p.a)
+   }
+   const a=p.a+theta/weight,u=Math.cos(a),v=Math.sin(a)
+   const hx=(x/weight+L*(.20*u+.15*v*dir))/scale,hy=(y/weight+L*(.20*v-.15*u*dir))/scale
+   const gain=Math.max(0,Math.min(1,(t[k]-t[first])/.085,(t[j-1]-t[k])/.085,(Math.sin(a)-.10)/.32))
+   if(gain>0)rows[k].edge=[hx,hy,a,gain,L*.68/scale]
+  }
+ }
+}
+// Use the same ankle offset from heel rise through early swing, even when
+// the pose detector reacquires its distal landmark in the middle of the turn.
+function applyHeelTrack(out,rows,anchors,ratio,L,X,Y,t){
+ // Protect continuous tracks. Blend around dropouts during foot rotation.
+ const gaps=[]
+ for(let j=0;j<rows.length;j++){
+  const r=rows[j],h=r.shoe?.[0],b=r.shoe?.[1]
+  if(!r.points[5]&&h&&b&&(b[1]-h[1])>.40*Math.hypot(b[0]-h[0],b[1]-h[1]))gaps.push(j)
+ }
+ if(!gaps.length)return
+ let g=0
+ for(let i=0;i<rows.length;i++){
+  while(g+1<gaps.length&&Math.abs(t[gaps[g+1]]-t[i])<=Math.abs(t[gaps[g]]-t[i]))g++
+  const age=Math.abs(t[i]-t[gaps[g]])
+  if(age>=.26)continue
+  const e=rows[i].edge,p=out[i]
+  if(!Array.isArray(e)||e.length!==5||!e.every(Number.isFinite)||anchors[i]||!p[3]||!p[4])continue
+  const [x,y,theta,w,px]=e, gain=w*Math.min(1,(.26-age)/.12)
+  if(x<0||y<0||gain<=0||gain>1||px<=0||Math.abs(x-p[4][0])>.75*px||Math.abs(y-p[4][1]/ratio)>.75*px)continue
+  const edge=Math.atan2(Math.sin(theta)*ratio,Math.cos(theta))
+  let a=edge,h=[x,y*ratio]
+  if(p[5]){
+   const base=Math.atan2(p[5][1]-p[4][1],p[5][0]-p[4][0])
+   const delta=Math.atan2(Math.sin(edge-base),Math.cos(edge-base))
+   if(Math.abs(delta)>1.15)continue
+   a=base+gain*delta
+   h=h.map((v,j)=>p[4][j]+gain*(v-p[4][j]))
+  }else if(gain<.35)continue
+  const u=Math.cos(a),v=Math.sin(a)
+  const ankle=[h[0]+X*u-Y*v,h[1]+X*v+Y*u]
+  if(Math.hypot(ankle[0]-p[3][0],ankle[1]-p[3][1])>.68*L)continue
+  p[3]=ankle;p[4]=h;p[5]=[h[0]+L*u,h[1]+L*v]
+  p.fromEdge=true
+ }
+}
+function fitFootTriangle(out,src,rows,conf,anchors,dist,d,ratio,t){
+ const samples=[],flat=[]
+ for(let i=0;i<src.length;i++){
+  const [,,,a,h,b]=src[i],l=dist(h,b)
+  if(!a||l<3||rows[i].segmentGap||Math.min(conf(i,3),conf(i,4),conf(i,5))<.25)continue
+  const u=(b[0]-h[0])/l,v=(b[1]-h[1])/l
+  const x=((a[0]-h[0])*u+(a[1]-h[1])*v)/l,y=((a[1]-h[1])*u-(a[0]-h[0])*v)/l
+  if(x<-.1||x>.65||Math.abs(y)<.14||Math.abs(y)>1)continue
+  samples.push([l,x,y])
+  if(Math.abs(v)<.35)flat.push([l,x,y])
+ }
+ if(samples.length<6)return
+ const pool=flat.length>=6?flat:samples
+ const L=poseMedian(samples.map(q=>q[0])),X=L*poseMedian(pool.map(q=>q[1])),Y=L*poseMedian(pool.map(q=>q[2]))
+ if(Math.abs(Y)<.14*L)return
+ for(let i=0;i<out.length;i++){
+  const p=out[i],[,,,a,h,b]=p,l=dist(h,b)
+  if(anchors[i]||!a||l<.65*L||l>1.45*L)continue
+  const u=(b[0]-h[0])/l,v=(b[1]-h[1])/l
+  const dx=X*u-Y*v,dy=X*v+Y*u
+  const error=Math.hypot(a[0]-h[0]-dx,a[1]-h[1]-dy)
+  if(error>.52*L)continue
+  const w=.5*conf(i,3),r=.5+conf(i,4),s=.5+conf(i,5)
+  const x=(w*(a[0]-dx)+r*h[0]+s*(b[0]-L*u))/(w+r+s)
+  const y=(w*(a[1]-dy)+r*h[1]+s*(b[1]-L*v))/(w+r+s)
+  // Preserve leg orientation as well as the sole direction. Translate
+  // the fitted body so the ankle stays on the measured knee-ankle ray.
+  const k=p[2],len=dist(k,a)
+  let tx=0,ty=0
+  if(len>0){
+   const nx=(a[1]-k[1])/len,ny=(k[0]-a[0])/len
+   const delta=(a[0]-x-dx)*nx+(a[1]-y-dy)*ny
+   if(Math.abs(delta)>.28*L)continue
+   tx=nx*delta;ty=ny*delta
+  }
+  p[3]=[x+tx+dx,y+ty+dy];p[4]=[x+tx,y+ty];p[5]=[x+tx+L*u,y+ty+L*v]
+ }
+ if(d.soleOff!==true)applyHeelTrack(out,rows,anchors,ratio,L,X,Y,t)
+}
+// Weighted position + acceleration fit. Eliminate the two lower bands in O(n).
+function motionCurve(x,w,t,lambda){
+ const n=x.length,b=x.map((v,k)=>v==null?0:v*w[k]),a=w.slice(),u=new Float64Array(n),v=new Float64Array(n)
+ for(let i=0;i<n-2;i++){
+  if(x[i]==null||x[i+1]==null||x[i+2]==null)continue
+  const left=t[i+1]-t[i],right=t[i+2]-t[i+1]
+  if(Math.min(left,right)<=0||Math.max(left,right)>.11)continue
+  const h=(left+right)/2,l=h/left,r=h/right,m=-l-r,p=(lambda/h)**4
+  a[i]+=p*l*l;a[i+1]+=p*m*m;a[i+2]+=p*r*r
+  u[i]+=p*l*m;u[i+1]+=p*m*r;v[i]+=p*l*r
+ }
+ for(let i=0;i<n-1;i++){
+  const f=u[i]/a[i],g=v[i]/a[i]
+  a[i+1]-=f*u[i];b[i+1]-=f*b[i]
+  if(i+2<n){u[i+1]-=f*v[i];a[i+2]-=g*v[i];b[i+2]-=g*b[i]}
+ }
+ for(let i=n-1;i>=0;i--)b[i]=(b[i]-u[i]*(b[i+1]||0)-v[i]*(b[i+2]||0))/a[i]
+ return b
+}
+function solveLinked(d,side,mode,t,ratio,input,anchors=[]){
+ const rows=d.sides[side],n=rows.length,other=d.sides[side==='Right'?'Left':'Right']
+ const src=input.map(p=>p.map(q=>q&&[q[0],q[1]*ratio])),out=src.map(p=>p.map(q=>q?.slice()||null))
+ const dist=(a,b)=>a&&b?Math.hypot(a[0]-b[0],a[1]-b[1]):0
+ const conf=(i,j)=>rows[i].flags?.includes(j) ? .12:Math.min(1,Math.max(.1,(Number(rows[i].quality?.[j]??90)/100||0)**3))
+ const bones=[[1,2],[2,3],[4,5],[3,4],[3,5]].map(([j,k])=>{
+  const good=src.map((p,i)=>Math.min(conf(i,j),conf(i,k))>.35?dist(p[j],p[k]):0).filter(Boolean)
+  return [j,k,good.length>=6?poseMedian(good):0]
+ })
+ const size=bones[1][2]||bones[0][2]
+ if(!size)return input
+ const uncertain=new Uint8Array(n)
+ if(mode==='support'&&d.protocol?.join?.('/')==='Walking/Overground'){
+  // Detect local support from both shoe endpoints. Never pin a rotating foot.
+  for(let i=1;i<n-1;i++){
+   const p=src[i],a=src[i-1],b=src[i+1],dt=t[i+1]-t[i-1]
+   if(!p[4]||!p[5]||!a[4]||!b[4]||!a[5]||!b[5]||dt<=0||dt>.17||rows[i].segmentGap)continue
+   if(Math.abs(p[4][1]-p[5][1])>.32*dist(p[4],p[5])||Math.max(dist(a[4],b[4]),dist(a[5],b[5]))>.55*size*dt)continue
+   const opp=other[i]?.points?.[2]
+   if(p[2]&&(rows[i].flags?.includes(2)||(opp&&p[2]&&Math.abs(opp[0]-p[2][0])<.2*size)))uncertain[i]=1
+  }
+ }
+ for(let i=0;i<n;i++)if(uncertain[i]===1){
+  for(let k=i+1;k<n&&t[k]-t[i]<=.15&&t[k]-t[k-1]<.11&&src[k][2];k++)if(!uncertain[k])uncertain[k]=2
+ }
+ if(mode!=='linked')for(let j=1;j<=5;j++){
+  const w=src.map((p,i)=>!p[j]?1:anchors[i]?1e5:j===2&&uncertain[i]?(uncertain[i]===1?.001:.025):conf(i,j))
+  for(let h=0;h<2;h++){
+   const x=src.map(p=>p[j]?.[h]??null)
+   const smooth=motionCurve(x,w,t,(d.protocol?.[0]==='Running'?.6:1)*[0,.029,.027,.025,.026,.026][j])
+   for(let i=0;i<n;i++)if(x[i]!=null)out[i][j][h]=smooth[i]
+  }
+ }
+ // Soft segment length projections with observation anchors and bounded motion.
+ // Optional soft extension prior during uncertain support only. Taper at
+ // either end, and suppress it for consistently flexed postures.
+ for(let i=1;i<n-1;i++)if(uncertain[i]){
+  const [,hip,knee,ankle]=out[i],l=dist(hip,ankle)
+  if(!l||!knee||!bones[0][2]||!bones[1][2])continue
+  let a=i,b=i
+  while(a>0&&uncertain[a]&&t[i]-t[a]<.2)a--
+  while(b<n-1&&uncertain[b]&&t[b]-t[i]<.2)b++
+  const w=Math.max(0,Math.min(1,(t[i]-t[a])/.2,(t[b]-t[i])/.075))
+  const off=((knee[0]-hip[0])*(ankle[1]-hip[1])-(knee[1]-hip[1])*(ankle[0]-hip[0]))/l
+  const gain=.8*w*Math.max(0,Math.min(1,(.25-Math.abs(off)/size)/.10))
+  knee[0]-=gain*off*(ankle[1]-hip[1])/l
+  knee[1]+=gain*off*(ankle[0]-hip[0])/l
+ }
+ for(let i=0;i<n;i++){
+  const p=out[i],base=src[i],mob=p.map((q,j)=>1/(.2+conf(i,j)))
+  for(let pass=0;pass<3;pass++)for(const [j,k,len] of bones){
+   const l=dist(p[j],p[k])
+   if(!len||!l||l<.6*len||l>1.45*len)continue
+   const gain=(j===3?.035:.14)*(1-len/l)/(mob[j]+mob[k])
+   for(let h=0;h<2;h++){
+    const shift=(p[k][h]-p[j][h])*gain
+    p[j][h]+=mob[j]*shift;p[k][h]-=mob[k]*shift
+   }
+  }
+  for(let j=1;j<=5;j++)if(p[j]){
+   const max=size*(j===2&&uncertain[i]?.14:j>3?.04:.075),gain=Math.min(1,max/(dist(p[j],base[j])||1))
+   for(let h=0;h<2;h++)p[j][h]=base[j][h]+gain*(p[j][h]-base[j][h])
+  }
+ }
+ if(d.rigidFoot===true&&d.footModel==='segment')fitFootTriangle(out,src,rows,conf,anchors,dist,d,ratio,t)
+ return out.map(p=>Object.assign(p.map(q=>q&&[q[0],q[1]/ratio]),{fromEdge:!!p.fromEdge}))
+}
+$('fitGhost').onchange=()=>paint()
+const fitCache=new WeakMap()
+function canSupport(d){return d?.protocol?.join?.('/')==='Walking/Overground'&&!d.fallback&&d.footModel==='segment'}
+function fitChoice(d){
+ if(d?.fitMode==='support'&&canSupport(d))return 'support'
+ return ['trial','linked'].includes(d?.fitMode)?d.fitMode:'original'
+}
+function fitControls(d){
+ const menu=$('fitMode')
+ menu.querySelector('[value=support]').disabled=!canSupport(d)
+ menu.value=fitChoice(d)
+ $('rigidOption').hidden=d?.footModel!=='segment'||menu.value==='original'
+ $('rigidFoot').checked=d?.rigidFoot===true
+ $('fitHelp').textContent=({
+  original:'Shows the earlier tracking without the new fitting steps. Your edits still apply.',
+  linked:'Reduces changes in limb length one frame at a time. Try this for fast movement.',
+  trial:'Uses nearby frames to reduce jitter. Start here for walking or running.',
+  support:'Adds a straighter knee estimate when the planted foot is steady and the knee is hard to see. May hide real knee flexion.'
+ })[menu.value]+(!$('rigidOption').hidden&&d.rigidFoot?' Rigid foot moves the ankle, heel and forefoot together. Dashed triangles use nearby frames or the shoe direction for display only.':'')+' Event frames stay fixed. Compare pose shows the input as dashed lines.'
+}
+$('fitMode').onchange=()=>{
+ const d=gait.auto
+ if(!d)return
+ stop();d.fitMode=$('fitMode').value;updatePoseReport()
+}
+function fittedPose(d,s,f){
+ const mode=fitChoice(d)
+ if(mode==='original'||!d.landmarks)return adjustedBase(d,s,f)
+ if(f<d.start||f>d.end)return
+ const ratio=cal?.[5]>0&&cal[4]>0?cal[5]/cal[4]:1
+ const hz=$('custom').checked?num('hz'):videoFPS
+ let pair=fitCache.get(d)
+ if(!pair||pair.soleOff!==d.soleOff||pair.rigid!==d.rigidFoot||pair.refs!==d.references||pair.edits!==d.edits||pair.off!==d.calOff||pair.raw!==d.refineOff||pair.mode!==mode||pair.ratio!==ratio||pair.hz!==hz||pair.clock!==times||pair.custom!==$('custom').checked||pair.right!==d.sides.Right){
+  pair={soleOff:d.soleOff,rigid:d.rigidFoot,refs:d.references,edits:d.edits,off:d.calOff,raw:d.refineOff,mode,ratio,hz,clock:times,custom:$('custom').checked,right:d.sides.Right}
+  fitCache.set(d,pair)
+ }
+ if(!pair[s]){
+  const frames=d.sides[s].map((_,k)=>d.start+k*d.step)
+  const anchors=new Set(d.calOff?[]:referenceFrames(d.references?.[s]))
+  const input=frames.map(f=>anchors.has(f)?calReference(d,s,f):adjustedBase(d,s,f))
+  if(input.some(x=>!x))return adjustedBase(d,s,f)
+  const q=solveLinked(d,s,mode,frames.map(elapsed),ratio,input,frames.map(f=>anchors.has(f)))
+  pair[s+'Edge']=q.map(p=>!!p.fromEdge)
+  pair[s]=q.map((p,k)=>anchors.has(frames[k])?input[k]:p.map((v,j)=>v&&v.every(Number.isFinite)?limit(v):input[k][j]))
+ }
+ const k=(f-d.start)/d.step,x=pair[s][Math.floor(k)],y=pair[s][Math.ceil(k)]
+ if(!x||!y)return
+ return x===y?x:x.map((p,j)=>p&&y[j]?p.map((v,h)=>v+(y[j][h]-v)*(k%1)):null)
+}
+
+$('rigidFoot').onchange=()=>{
+ if(!gait.auto)return
+ stop();gait.auto.rigidFoot=$('rigidFoot').checked;updatePoseReport()
+}
 function syncPoseTools(){
+ fitControls(gait.auto)
  const d=gait.auto
  if(poseOwner!==d){
   $('poseCal').open=false;$('calType').value='motion';$('standZero').checked=false
+  $('fitGhost').checked=false
   poseOwner=d;poseUndo=[];poseEditing=false;poseDrag=null;$('showTip').checked=false
   $('poseVisible').checked=true;$('poseSideView').value='Both';$('posePick').value=''
  }
@@ -4214,7 +4520,7 @@ function basePose(d,s,f){
  return x===y?x:x.map((p,j)=>p&&y[j]?p.map((v,h)=>v+(y[j][h]-v)*(k%1)):null)
 }
 function editedPose(d,s,f,preview=false){
- const raw=adjustedBase(d,s,f)
+ const raw=fittedPose(d,s,f)
  if(!raw)return
  const out=raw.slice(),weights=Array(6).fill(0)
  for(const change of d.edits||[]){
@@ -4222,7 +4528,7 @@ function editedPose(d,s,f,preview=false){
   const {frame,j,point,radius}=change,delta=Math.abs(f-frame)
   if(!delta){out[j]=point;weights[j]=1;continue}
   if(delta>=radius||!raw[j]||hasReference(d,s,frame)||hasReference(d,s,f))continue
-  const anchor=adjustedBase(d,s,frame)?.[j],weight=(1+Math.cos(Math.PI*delta/radius))/2
+  const anchor=fittedPose(d,s,frame)?.[j],weight=(1+Math.cos(Math.PI*delta/radius))/2
   if(anchor&&weight>weights[j]){
    out[j]=limit(raw[j].map((x,k)=>x+weight*(point[k]-anchor[k])))
    weights[j]=weight
@@ -4235,6 +4541,114 @@ function shownSides(){
  const side=$('poseSideView').value
  return side==='Both'?gaitSides:[side]
 }
+// Display only. Require real segment observations on both sides of the gap.
+// Rotate a local triangle through the shortest arc instead of blending screen points.
+function footOverlay(d,s,f,p){
+ if(!p||!d.rigidFoot||d.footModel!=='segment'||fitChoice(d)==='original'||p[5]||!p[3]||!p[4])return
+ const rows=d.sides[s],k=(f-d.start)/d.step
+ let l=Math.floor(k),r=Math.ceil(k)
+ const frame=j=>d.start+j*d.step,now=elapsed(f)
+ const valid=j=>rows[j]?.points?.slice(3).every(Boolean)&&!rows[j].segmentGap
+ while(l>=0&&!valid(l)&&now-elapsed(frame(l))<=.125)l--
+ while(r<rows.length&&!valid(r)&&elapsed(frame(r))-now<=.125)r++
+ if(l<0||r>=rows.length||r<=l||!valid(l)||!valid(r))return
+ const t0=elapsed(frame(l)),dt=elapsed(frame(r))-t0
+ if(!(dt>0&&dt<=.125&&now>t0&&now<t0+dt))return
+ const u=(now-t0)/dt,ratio=cal?.[5]>0&&cal[4]>0?cal[5]/cal[4]:1
+ const mix=(a,b)=>a+(b-a)*u
+ const vec=(a,b)=>[b[0]-a[0],(b[1]-a[1])*ratio]
+ const distance=(a,b)=>Math.hypot(...vec(a,b))
+ const pose=j=>fittedPose(d,s,frame(j))
+ const a=pose(l),b=pose(r)
+ if(!a||!b)return
+ const angle=q=>{const [x,y]=vec(q[4],q[5]);return Math.atan2(y,x)}
+ const da=angle(b)-angle(a),turn=Math.atan2(Math.sin(da),Math.cos(da))
+ const L=distance(a[4],a[5])
+ if(L<3||Math.abs(turn)>1.5||Math.abs(distance(b[4],b[5])-L)>.08*L)return
+ const local=(q,j,theta)=>{
+  const [x,y]=vec(q[3],q[j]),c=Math.cos(theta),v=Math.sin(theta)
+  return [x*c-y*v,x*v+y*c]
+ }
+ const result=p.slice()
+ // Carry the observed ankle displacement and interpolate the fit correction.
+ const anchor=p[3].map((x,h)=>x+mix(a[3][h]-rows[l].points[3][h],b[3][h]-rows[r].points[3][h]))
+ const expected=a[3].map((x,h)=>mix(x,b[3][h]))
+ if(distance(anchor,expected)>.42*L)return
+ result[3]=anchor
+ for(const j of [4,5]){
+  const [x,y]=local(a,j,turn*u),[xx,yy]=local(b,j,turn*(u-1))
+  if(Math.hypot(x-xx,y-yy)>.08*L)return
+  result[j]=[anchor[0]+mix(x,xx),anchor[1]+mix(y,yy)/ratio]
+ }
+ if(distance(result[4],p[4])>.45*L||result.slice(3).some(([x,y])=>!(x>=0&&y>=0&&x<W&&y<H)))return
+ return result
+}
+// Use the current shoe vector when an optical fit or short bridge fails.
+// Never store the estimate in the report, edits or trajectory arrays.
+function shoeOverlay(d,s,f,p){
+ if(!p||p[5]||!p[3]||!p[4]||d.footModel!=='segment'||d.fallback)return
+ const rows=d.sides[s],k=Math.round((f-d.start)/d.step)
+ const scale=cal?.[5]>0&&cal[4]>0?cal[5]/cal[4]:1
+ const vec=(a,b)=>[b[0]-a[0],(b[1]-a[1])*scale]
+ const norm=v=>Math.hypot(...v)
+ const ang=v=>Math.atan2(v[1],v[0])
+ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
+ const shoe=j=>{
+  const q=rows[j]?.shoe
+  if(!q?.[0]||!q[1])return
+  const v=vec(q[0],q[1])
+  return norm(v)>3?v:null
+ }
+ let raw=shoe(k)
+ // Only borrow a missing shoe direction if adjacent detections agree.
+ if(!raw){
+  let lo=k-1,hi=k+1
+  while(lo>=0&&!shoe(lo)&&k-lo<6)lo--
+  while(hi<rows.length&&!shoe(hi)&&hi-k<6)hi++
+  const a=shoe(lo),b=shoe(hi)
+  if(!a||!b)return
+  const t0=elapsed(d.start+lo*d.step),dt=elapsed(d.start+hi*d.step)-t0
+  const rotation=wrap(ang(b)-ang(a))
+  if(!(dt>0&&dt<=.14)||Math.abs(rotation)>1.2)return
+  const phi=ang(a)+rotation*(elapsed(f)-t0)/dt
+  raw=[Math.cos(phi),Math.sin(phi)].map(x=>x*(norm(a)+norm(b))/2)
+ }
+ const t=elapsed(f),refs=[],angles=[]
+ for(let dir of [-1,1]){
+  for(let j=k+dir;j>=0&&j<rows.length;j+=dir){
+   const frame=d.start+j*d.step,age=Math.abs(elapsed(frame)-t)
+   if(age>.38)break
+   const r=rows[j],v=shoe(j)
+   if(!v)continue
+   if(Math.abs(j-k)<=4)angles.push(wrap(ang(v)-ang(raw)))
+   if(!r.points[5]||r.segmentGap||!r.points[4]||!r.points[3])continue
+   const q=fittedPose(d,s,frame)
+   if(!q?.[3]||!q[4]||!q[5])continue
+   const axis=vec(q[4],q[5]),l=norm(axis),a=vec(q[4],q[3]),theta=ang(axis)
+   const x=norm(a)*Math.cos(ang(a)-theta),y=norm(a)*Math.sin(ang(a)-theta)
+   if(l<3||Math.abs(y)<.14*l||Math.abs(y)>l||Math.abs(x)>.8*l)continue
+   refs.push({l,x,y,age,offset:wrap(theta-ang(v))})
+  }
+ }
+ if(refs.length<3||!angles.some(a=>Math.abs(a)<.48))return
+ refs.sort((a,b)=>a.age-b.age)
+ const local=refs.slice(0,10),median=key=>poseMedian(local.map(z=>z[key]))
+ const L=median('l'),X=median('x'),Y=median('y')
+ if(norm(raw)<.72*L||norm(raw)>2.2*L||Math.abs(Y)<.14*L)return
+ const theta=ang(raw)+Math.max(-.32,Math.min(.32,median('offset')))
+ const u=Math.cos(theta),v=Math.sin(theta),dx=X*u-Y*v,dy=X*v+Y*u
+ const gap=vec(p[4],p[3])
+ if(Math.hypot(gap[0]-dx,gap[1]-dy)>.85*L)return
+ const result=p.slice()
+ const x=p[3][0]-dx,y=p[3][1]-dy/scale
+ result[4]=[x,y];result[5]=[x+L*u,y+L*v/scale]
+ if(result.slice(3).some(([x,y])=>!(x>=0&&y>=0&&x<W&&y<H)))return
+ return result
+}
+function displayFoot(d,s,f,p){
+ if(!p||p[5]||d.footModel!=='segment')return
+ return footOverlay(d,s,f,p)||shoeOverlay(d,s,f,p)
+}
 function drawPose(){
  if(!gait.auto?.landmarks||$('poseBar').hidden||!$('poseVisible').checked)return
  if(poseEditing&&!exporting){
@@ -4245,9 +4659,20 @@ function drawPose(){
  const size=Math.max(W,H)/175
  c.save();c.lineCap='round';c.lineJoin='round'
  for(const side of shownSides()){
-  const pts=editedPose(gait.auto,side,i,true)
+  const measured=editedPose(gait.auto,side,i,true)
+  const estimate=!exporting&&displayFoot(gait.auto,side,i,measured)
+  if(estimate&&poseEditing){estimate[3]=measured[3];estimate[4]=measured[4]}
+  const pts=estimate||measured
   if(!pts)continue
   const color=side==='Left'?'#52bfff':'#ffad49'
+  const saved=basePose(gait.auto,side,i)
+  if(saved&&$('fitGhost').checked&&!exporting){
+   c.save();c.strokeStyle='#283f54';c.lineWidth=size*.42;c.setLineDash([size,size*.75]);c.beginPath()
+   for(const [j,k] of [[1,2],[2,3],[3,4],[4,5]])if(saved[j]&&saved[k]){c.moveTo(...saved[j]);c.lineTo(...saved[k])}
+   c.stroke();c.setLineDash([]);c.strokeStyle='#fff';c.lineWidth=size*.25
+   for(const q of saved.slice(1))if(q){c.beginPath();c.arc(...q,size*1.25,0,Math.PI*2);c.stroke()}
+   c.restore()
+  }
   if(gait.auto.footModel==='segment'&&$('showTip').checked&&!exporting){
    const shoe=gait.auto.sides[side][Math.round((i-gait.auto.start)/gait.auto.step)]?.shoe
    for(const q of shoe||[])if(q){
@@ -4256,20 +4681,26 @@ function drawPose(){
   }
   c.beginPath()
   for(const [u,v] of [[0,1],[1,2],[2,3],[3,4],[4,5],[3,5]]){
+   if(estimate&&u>=3)continue
    if(!pts[u]||!pts[v])continue
    c.moveTo(...pts[u]);c.lineTo(...pts[v])
   }
   c.strokeStyle='#081b2eaa';c.lineWidth=size*.75;c.stroke()
   c.strokeStyle=color;c.lineWidth=size*.39;c.stroke()
+  if(estimate){
+   c.save();c.beginPath();c.moveTo(...pts[3]);c.lineTo(...pts[4]);c.lineTo(...pts[5]);c.closePath()
+   c.setLineDash([size*.8,size*.62]);c.strokeStyle='#102839';c.lineWidth=size*.76;c.stroke()
+   c.strokeStyle=color;c.lineWidth=size*.42;c.stroke();c.restore()
+  }
   pts.forEach((p,j)=>{
    if(!p)return
    const changed=gait.auto.edits?.some(e=>e.side===side&&e.frame===i&&e.j===j)
    c.beginPath();c.arc(...p,size*(poseEditing&&!exporting?1.32:.86),0,2*Math.PI)
-   c.fillStyle=changed?'#fff':color;c.fill()
+   c.fillStyle=estimate&&j>=3?'#fff':changed?'#fff':color;c.fill()
    c.strokeStyle='#082130';c.lineWidth=size*.29;c.stroke()
    const score=gait.auto.sides[side][Math.round((i-gait.auto.start)/gait.auto.step)]?.quality?.[j]
-   if(!changed&&score!=null&&(score<70||gait.auto.sides[side][Math.round((i-gait.auto.start)/gait.auto.step)]?.flags?.includes(j))&&!exporting){
-    c.save();c.beginPath();c.arc(...p,size*1.95,0,Math.PI*2);c.strokeStyle='#ffdf54';c.lineWidth=.45*size;c.setLineDash([size*.9,size*.55]);c.stroke();c.restore()
+   if(!changed&&score!=null&&(score<70||(saved?.[j]&&calDistance(saved[j],p)>size)||gait.auto.sides[side][Math.round((i-gait.auto.start)/gait.auto.step)]?.flags?.includes(j))&&!exporting){
+    c.save();c.beginPath();c.arc(...p,size*(j>=3?1.31:1.95),0,Math.PI*2);c.strokeStyle='#ffdf54';c.lineWidth=(j>=3?.29:.45)*size;c.setLineDash([size*.9,size*.55]);c.stroke();c.restore()
    }
    if(changed){c.beginPath();c.arc(...p,size*.45,0,2*Math.PI);c.fillStyle=color;c.fill()}
   })
@@ -4305,11 +4736,17 @@ function startPoseDrag(e){
  if(pick!==''){
   if(sides.length!==1){$('poseHint').textContent='Choose Left or Right first.';return}
   hit={side:sides[0],j:+pick,point:p}
- }else for(const side of sides)editedPose(gait.auto,side,i).forEach((q,j)=>{
+ }else for(const side of sides){
+  const points=editedPose(gait.auto,side,i)
+  if(!points)continue
+  const visible=points.slice()
+  if(!visible[5])visible[5]=displayFoot(gait.auto,side,i,points)?.[5]
+  visible.forEach((q,j)=>{
   if(!q)return
   const dist=Math.hypot(...poseVector(p,q))
   if(dist<best){best=dist;hit={side,j,point:q}}
  })
+ }
  if(!hit){$('poseHint').textContent='Drag a dot or choose a side and landmark to place it.';return}
  poseDrag={...hit,id:e.pointerId,frame:i,origin:p,initial:hit.point,placed:pick!==''}
  $('poseHint').textContent=hit.side+' '+jointKeys[hit.j].toLowerCase()+' · frame '+(i+1)
@@ -6840,8 +7277,15 @@ async function analyzeGaitAutomatically(){
      if(results[k]?.gap)row.segmentGap=true
      if(!results[k]||row.segmentGap){row.observed[2]=false;row.quality[5]=0}
     }
+    if(activity==='Walking'){
+     const images=samples.map(r=>shoeImages.get(r))
+     heelTrack(rows,images,sampleTimes,chosenDirection,images.find(Boolean)?.scale||1)
+    }
    }
   }
+  auto.soleOff=!!retained?.soleOff
+  auto.rigidFoot=retained?retained.rigidFoot===true:auto.footModel==="segment"
+  auto.fitMode=retained?fitChoice(retained):"trial"
   auto.review=bilateralReview(auto,sampleTimes)
   if(auto.reconciled||strideSide&&detected.length===3)detected.push(...walkingOffs(detected,tracks,sampleTimes,frames,chosenDirection,fallback,activity==='Running'))
   if(retained){
@@ -7445,7 +7889,7 @@ self.onmessage=async({data:{file,wasm,range={}}})=>{
 
 <script>
 (()=>{
- const current='0.47',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
+ const current='0.55',local=location.protocol==='file:'||document.getElementById('asset-converter.bin')!==null
  const home=new URL('./',location.href).href
  const el=id=>document.getElementById(id)
  const menu=el('appMenu'),panel=el('appPanel'),status=el('releaseStatus'),weekly=el('weeklyRelease')

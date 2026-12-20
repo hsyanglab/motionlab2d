@@ -1,12 +1,12 @@
-<!doctype html><meta charset=utf-8><title>Motion Lab 2D</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#edf4f5;color:#153144;font:16px/1.6 system-ui}main{margin:12vh auto;background:white;border-radius:16px;padding:28px;max-width:420px}a{color:#007970}button{background:#007970;color:white;font:inherit;padding:10px 16px;border:none;border-radius:9px}</style><main><h1>Motion Lab 2D</h1><p>Version 0.47 · by HS Yang</p><p>Open the new HTML file in your browser. You can keep using your saved .motionlab projects.</p><button id="getHtml">Download HTML · 66 MB</button><p role="status" id="downloadInfo"></p><a href="./">Open web app</a></main>
+<!doctype html><meta charset=utf-8><title>Motion Lab 2D</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#edf4f5;color:#153144;font:16px/1.6 system-ui}main{margin:12vh auto;background:white;border-radius:16px;padding:28px;max-width:420px}a{color:#007970}button{background:#007970;color:white;font:inherit;padding:10px 16px;border:none;border-radius:9px}</style><main><h1>Motion Lab 2D</h1><p>Version 0.55 · by HS Yang</p><p>Open the new HTML file in your browser. You can keep using your saved .motionlab projects.</p><button id="getHtml">Download HTML · 66 MB</button><p role="status" id="downloadInfo"></p><a href="./">Open web app</a></main>
 <script>
-const current='0.47',el=id=>document.getElementById(id)
+const current='0.55',el=id=>document.getElementById(id)
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
  el('getHtml').onclick=async()=>{
   const button=el('getHtml'),info=el('downloadInfo')
   button.disabled=true
   try{
-   const getFile=async path=>{const r=await fetch(path+'?download=0.47',{cache:'no-store'});if(!r.ok)throw Error();return r}
+   const getFile=async path=>{const r=await fetch(path+'?download=0.55',{cache:'no-store'});if(!r.ok)throw Error();return r}
    const meta=await (await getFile('bundle.json')).json()
    if(meta.version!==current)throw Error()
    const template=await (await getFile('standalone.txt')).text()
